@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class DTBK_Admin {
 
 	private string $per_page_option = 'dynamic_table_blocks_per_page';
+	private array $admin_page_assets = array();
 
 	/**
 	 * Constructor.
@@ -43,9 +44,15 @@ class DTBK_Admin {
 		// Vars.
 		$cap         = dtbk_get_setting( 'capability' );
 		$parent_slug = 'dynamic-table-blocks/main-menu.php';
+		$main_page_assets = array(
+			'entry'        => 'admin/main/index',
+			'handle'       => 'dtbk-admin-main',
+			'legacy_style' => false,
+		);
 
 		// Add menu items.
-		add_menu_page(
+		// add_menu_page(
+		$main_page_hook = add_menu_page(
 			__( 'Dynamic Tables', 'dynamic-table-blocks' ),
 			__( 'Dynamic Tables', 'dynamic-table-blocks' ),
 			$cap,
@@ -54,6 +61,10 @@ class DTBK_Admin {
 			'dashicons-editor-table',
 			40
 		);
+
+		if ( $main_page_hook ) {
+			$this->admin_page_assets[ $main_page_hook ] = $main_page_assets;
+		}
 
 		/**
 		 * Ensure the URL Base uses the plugin slug rather than transforming the Dyamic Tables plugin name
@@ -67,7 +78,8 @@ class DTBK_Admin {
 		// make the location 21 for network page
 		$menu_slug = 'dynamic-table-blocks/main-menu.php';
 
-		add_submenu_page(
+		// add_submenu_page(
+		$main_submenu_page_hook = add_submenu_page(
 			$parent_slug,
 			__( 'Main Admin', 'dynamic-table-blocks' ),
 			__( 'Main', 'dynamic-table-blocks' ),
@@ -75,6 +87,10 @@ class DTBK_Admin {
 			$menu_slug,
 			array( $this, 'plugin_main_admin' )
 		);
+
+		if ( $main_submenu_page_hook ) {
+			$this->admin_page_assets[ $main_submenu_page_hook ] = $main_page_assets;
+		}
 
 		$menu_slug = 'list_dynamic_table_blocks';
 
@@ -86,6 +102,14 @@ class DTBK_Admin {
 			$menu_slug,
 			array( $this, 'plugin_table_maintenance' )
 		);
+
+		if ( $table_maintenance_page_hook ) {
+			$this->admin_page_assets[ $table_maintenance_page_hook ] = array(
+				'entry'        => '',
+				'handle'       => 'dtbk-table-list',
+				'legacy_style' => true,
+			);
+		}
 
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 		add_action( "load-{$table_maintenance_page_hook}", array( $this, 'dynamic_table_blocks_screen_options' ) );
@@ -101,12 +125,28 @@ class DTBK_Admin {
 	 * @return void
 	 */
 	public function enqueue_admin_assets( $hook ) {
-		$ver_css = filemtime( dtbk_get_setting( 'path' ) . 'assets/css/admin.css' );
-		wp_enqueue_style( 'adminCss', dtbk_get_setting( 'url' ) . 'assets/css/admin.css', array(), $ver_css );
-
-		if ( $hook !== 'dynamic-table-blocks_page_list_dynamic_table_blocks' ) {
+		if ( ! isset( $this->admin_page_assets[ $hook ] ) ) {
 			return;
 		}
+
+		$page_assets = $this->admin_page_assets[ $hook ];
+
+		if ( $page_assets['legacy_style'] ) {
+			$ver_css = filemtime( dtbk_get_setting( 'path' ) . 'assets/css/admin.css' );
+			wp_enqueue_style( 'adminCss', dtbk_get_setting( 'url' ) . 'assets/css/admin.css', array(), $ver_css );
+		}
+
+		if ( $page_assets['entry'] ) {
+			$this->enqueue_built_admin_assets(
+				$page_assets['handle'],
+				$page_assets['entry']
+			);
+		}
+
+		if ( 'dtbk-table-list' !== $page_assets['handle'] ) {
+			return;
+		}
+
 		wp_enqueue_script( 'jquery-ui-dialog' );
 		wp_enqueue_script( 'jquery-ui-tooltip' );
 		wp_enqueue_style( 'wp-jquery-ui-dialog' );
@@ -203,6 +243,67 @@ class DTBK_Admin {
 	}
 
 	/**
+	 * Enqueue a compiled admin entry and its generated stylesheet.
+	 *
+	 * @since 2.1.0
+	 *
+	 * @param string $handle Script handle.
+	 * @param string $entry  Entry path relative to the build directory.
+	 *
+	 * @return void
+	 */
+	private function enqueue_built_admin_assets( $handle, $entry ) {
+		$build_path = dtbk_get_setting( 'path' ) . 'build/' . $entry;
+		$build_url  = dtbk_get_setting( 'url' ) . 'build/' . $entry;
+		$asset_path = $build_path . '.asset.php';
+
+		/*
+		 * Leave the existing PHP screen operational when development assets
+		 * have not been built yet.
+		 */
+		if ( ! file_exists( $asset_path ) ) {
+			return;
+		}
+
+		$asset = require $asset_path;
+
+		if ( ! is_array( $asset ) ) {
+			return;
+		}
+
+		$dependencies = (
+			isset( $asset['dependencies'] ) &&
+			is_array( $asset['dependencies'] )
+		)
+			? $asset['dependencies']
+			: array();
+
+		$version = isset( $asset['version'] )
+			? $asset['version']
+			: DTBK_VERSION;
+
+		wp_enqueue_script(
+			$handle,
+			$build_url . '.js',
+			$dependencies,
+			$version,
+			true
+		);
+
+		$style_path = $build_path . '.css';
+
+		if ( file_exists( $style_path ) ) {
+			wp_enqueue_style(
+				$handle . '-style',
+				$build_url . '.css',
+				array(),
+				// array( 'wp-components' ),
+				$version
+			);
+		}
+	}
+
+	/**
 	 * Perform updates upon form submit
 	 *
 	 * @since   1.0.0
@@ -251,83 +352,7 @@ class DTBK_Admin {
 
 		?>
 		<div class="wrap dtbk-setting-default">
-
-			<h1>Dynamic Tables</h1>
-
-			<p>
-				Welcome to the initial release of the <strong>Dynamic Tables</strong> block plugin.  We take a different
-				approach to displaying and formatting table data that other plugins we've seen to address challenges
-				we've experienced with other plugins.  Dynamic tables directly helps with:
-				<ul>
-					<li>Responsive table formatting - Table columns can shrink and grow as the browers window size changes and the table will not become malformed</li>
-					<li class="li">Tables can be limited to a specific size with optionally available to support readability</li>
-					<li class="li">The first table row can optionionally be configured as a heading</li>
-					<li class="li">Highly granular support for formats including row banding, alignment and font support, and other tools support your presentational goals</li>
-				</ul>
-				This plugin is <strong>free</strong> to use.  A premium version is planned.
-			</p>
-
-			<h2>Settings</h2>
-
-			<form method="POST">
-				<?php wp_nonce_field( 'saveSettings', 'dtbkAdminNonce' ); ?>
-
-				<div class="admin-checkbox">
-					<span>
-						<label for="dtbk_keep_tables_on_uninstall">Do you want to keep table data when plugin is removed?</label>
-						<input name="dtbk_keep_tables_on_uninstall" id="dtbk_keep_tables_on_uninstall" type="checkbox" value="1"
-							<?php checked( '1', get_option( 'dtbk_keep_tables_on_uninstall' ) ); ?>></input>
-					</span>
-				</div>
-
-				<hr>
-
-				<div class="admin-checkbox">
-					<span>
-						<label for="dtbk_cron_enabled">Enable background maintenance?</label>
-						<input name="dtbk_cron_enabled" id="dtbk_cron_enabled" type="checkbox" value="1"
-							<?php checked( '1', get_option( 'dtbk_cron_enabled' ) ); ?>></input>
-					</span>
-
-					<p class="description">
-						<?php esc_html_e( 'If your host disables WP-Cron, configure a real cron job to call wp-cron.php or disable this option.', 'dynamic-table-blocks' ); ?>
-					</p>
-
-					<p>
-						<strong><?php esc_html_e( 'Next scheduled run:', 'dynamic-table-blocks' ); ?></strong>
-						<?php
-						if ( $next ) {
-							printf(
-								esc_html( '%1$s at %2$s' ),
-								esc_html( date_i18n( get_option( 'date_format' ), $next ) ),
-								esc_html( date_i18n( get_option( 'time_format' ), $next ) )
-							);
-						} else {
-							esc_html_e( 'Not currently scheduled.', 'dynamic-table-blocks' );
-						}
-						?>
-					</p>
-
-				</div>
-
-				<hr>
-
-				<div class="admin-checkbox">
-					<span>
-						<label for="dtbk_enable_block_defaults">Enable default Dynamic Tables block styles?</label>
-						<input name="dtbk_enable_block_defaults" id="dtbk_enable_block_defaults" type="checkbox" value="1"
-							<?php checked( '1', get_option( 'dtbk_enable_block_defaults', '1' ) ); ?>></input>
-					</span>
-
-					<p class="description">
-						<?php esc_html_e( 'Apply the default link colors, link states, keyboard focus indicator, and medium font size. Theme, Site Editor, and individual block styles can override these defaults.', 'dynamic-table-blocks' ); ?>
-					</p>
-				</div>
-
-				<div>
-					<input type="submit" name="submit" id="submit" class="button button-primary" value="Save Changes">
-				</div>
-			</form>
+			<div id="dtbk-admin-root" data-page="main"></div>
 		</div>
 		<?php
 	}

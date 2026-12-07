@@ -117,6 +117,7 @@ final class DynamicTableBlocks {
 		// Register REST API files
 		require_once plugin_dir_path( __FILE__ ) . 'includes/dynamic-table-blocks-rest-api.php';
 		require_once plugin_dir_path( __FILE__ ) . 'includes/api/api-helpers.php';
+		require_once plugin_dir_path( __FILE__ ) . 'includes/rest-endpoints/register-settings.php';
 		require_once plugin_dir_path( __FILE__ ) . 'includes/rest-endpoints/link-resolver.php';
 
 
@@ -148,6 +149,7 @@ final class DynamicTableBlocks {
 
 		// Initialize Web Services
 		add_action( 'rest_api_init', array( $this, 'establish_services' ) );
+		new DTBK_Register_Settings();
 
 		// Init block
 		add_action( 'init', array( $this, 'dynamic_table_block_init' ) );
@@ -209,12 +211,12 @@ final class DynamicTableBlocks {
 	 *
 	 * @since 1.0.0
 	 * @since 1.4.6 Add support for ancillary link resolution endpoint.
+	 * @since 2.0.1 Register WP options for admin reconfiguration
 	 *
 	 * @return void
 	 */
 	public function establish_services() {
-		$controller = new Dynamic_Tables_REST_Controller();
-		$controller->register_routes();
+		( new Dynamic_Tables_REST_Controller() )->register_routes();
 		dtbk_register_link_resolver_route();
 	}
 
