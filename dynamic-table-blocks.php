@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Dynamic Tables
  * Description:       Create custom table blocks with highly customizable and responsive formats
- * Requires at least: 6.1
+ * Requires at least: 7.0
  * Requires PHP:      8.0
  * Version:           2.0.1
  * Author:            Gregory Schaub
