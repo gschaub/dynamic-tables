@@ -108,12 +108,17 @@ function dtbk_get_setting( $name, $value = null ) {
  * @return string    Signing key
  */
 function dtbk_signing_key() {
-	$secret = get_option( 'dtbk_token', '' );
+	$system = dtbk_get_system_option();
+	$secret = is_string( $system['token'] ) ? $system['token'] : '';
 
 	if ( ! $secret ) {
 		// Hard fallback if option is missing:
 		$secret = wp_generate_password( 64, true, true );
-		update_option( 'dtbk_token', $secret, false );
+		dtbk_update_system_settings(
+			array(
+				'token' => $secret,
+			)
+		);
 	}
 
 	// Use wp-config salts as extra key material

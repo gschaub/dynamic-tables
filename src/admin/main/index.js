@@ -1,10 +1,8 @@
 /* External dependencies */
 import { DataForm } from '@wordpress/dataviews/wp';
 import { Stack, Text, Spinner } from '@wordpress/ui';
-import { Button, NoticeList } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
-import { store as noticeStore } from '@wordpress/notices';
-import { __ } from '@wordpress/i18n';
+import { Button } from '@wordpress/components';
+import { __, sprintf } from '@wordpress/i18n';
 
 /* Internal dependencies */
 import AdminPage from '../../shared/components/admin-page';
@@ -12,22 +10,19 @@ import useSettings from './hooks';
 import pluginIcon from '../../../assets/icons/icon.svg';
 import './index.scss';
 
-const Notices = () => {
-	const { removeNotice } = useDispatch(noticeStore);
-	const notices = useSelect(select => select(noticeStore).getNotices(), []);
-
-	if (notices.length === 0) {
-		return null;
-	}
-
-	return <NoticeList notices={notices} onRemove={removeNotice} />;
-};
-
-const SaveButton = ({ onClick }) => {
+const SaveButton = ({ onClick, isSaving }) => {
 	return (
 		<div>
-			<Button variant="primary" onClick={onClick} __next40pxDefaultSize>
-				{__('Save Changes', 'dynamic-table-blocks')}
+			<Button
+				variant="primary"
+				onClick={onClick}
+				disabled={isSaving}
+				isBusy={isSaving}
+				__next40pxDefaultSize
+			>
+				{isSaving
+					? __('Saving…', 'dynamic-table-blocks')
+					: __('Save Changes', 'dynamic-table-blocks')}
 			</Button>
 		</div>
 	);
@@ -36,10 +31,29 @@ const SaveButton = ({ onClick }) => {
 /**
  * Render Main Administrative Page
  *
- * @since 2.1.0
+ * @since 2.0.1
+ *
+ * @param {Object} props            Page properties.
+ * @param {Object} [props.pageData] Initial public data from the PHP mount.
  */
-export default function AdminMain() {
-	const [pageSettings, setPageSettings, saveSettings, isLoading] = useSettings();
+// export default function AdminMain() {
+export default function AdminMain({ pageData = {} }) {
+	const [pageSettings, setPageSettings, saveSettings, isLoading, isSaving] = useSettings();
+	// const nextScheduled = document.getElementById('dtbk-admin-root')?.dataset.nextScheduled;
+	const { nextScheduled } = pageData;
+	const retentionNotices = [];
+
+	if (pageSettings?.keep_tables_on_uninstall === false) {
+		retentionNotices.push({
+			id: 'dtbk-data-retention-warning',
+			status: 'warning',
+			content: __(
+				'When data retention is off, deleting Dynamic Tables from the Plugins screen permanently deletes table data and breaks existing Dynamic Table blocks.',
+				'dynamic-table-blocks'
+			),
+			isDismissible: false,
+		});
+	}
 
 	const fields = [
 		{
@@ -51,12 +65,30 @@ export default function AdminMain() {
 		{
 			id: 'cron_enabled',
 			label: __('Enable background maintenance?', 'dynamic-table-blocks'),
+			description: (
+				<>
+					{__(
+						'If your host disables WP-Cron, configure a real cron job to call wp-cron.php or disable this option.',
+						'dynamic-table-blocks'
+					)}
+					<br />
+					{sprintf(
+						/* translators: %s: Next scheduled maintenance run or a message if none is scheduled. */
+						__('Next scheduled run: %s', 'dynamic-table-blocks'),
+						nextScheduled || __('Not currently scheduled.', 'dynamic-table-blocks')
+					)}
+				</>
+			),
 			type: 'boolean',
 			Edit: 'toggle',
 		},
 		{
 			id: 'enable_block_defaults',
 			label: __('Enable default Dynamic Tables block styles?', 'dynamic-table-blocks'),
+			description: __(
+				'Apply the default link colors, link states, keyboard focus indicator, and medium font size. Theme, Site Editor, and individual block styles can override these defaults.',
+				'dynamic-table-blocks'
+			),
 			type: 'boolean',
 			Edit: 'toggle',
 		},
@@ -75,13 +107,14 @@ export default function AdminMain() {
 
 	return (
 		<AdminPage
-			className="dtbk-admin-page"
+			className="dtbk-admin-main"
+			notices={retentionNotices}
 			title={<Text variant="heading-2xl">Dynamic Tables</Text>}
 			visual={<img className="dtbk-admin-icon" src={pluginIcon} alt="" />}
 			headingLevel="1"
 			hasPadding
 		>
-			<Notices />
+			{/* <Notices additionalNotices={retentionNotices} /> */}
 			<div className="dtbk-admin-intro">
 				<p>
 					Welcome to the <strong>Dynamic Tables</strong> block plugin. We take a different approach
@@ -127,7 +160,7 @@ export default function AdminMain() {
 							form={form}
 							onChange={edits => setPageSettings(current => ({ ...current, ...edits }))}
 						/>
-						<SaveButton onClick={saveSettings} />
+						<SaveButton onClick={saveSettings} isSaving={isSaving} />
 					</>
 				)}
 			</Stack>

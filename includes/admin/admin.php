@@ -31,7 +31,8 @@ class DTBK_Admin {
 	/**
 	 * Adds the Dynamic Tables menu item.
 	 *
-	 * @since   1.0.0
+	 * @since - 1.0.0
+	 * @since - 2.0.1 Refactor for new WordPress admin experience
 	 *
 	 * @return void
 	 */
@@ -44,14 +45,8 @@ class DTBK_Admin {
 		// Vars.
 		$cap         = dtbk_get_setting( 'capability' );
 		$parent_slug = 'dynamic-table-blocks/main-menu.php';
-		$main_page_assets = array(
-			'entry'        => 'admin/main/index',
-			'handle'       => 'dtbk-admin-main',
-			'legacy_style' => false,
-		);
 
 		// Add menu items.
-		// add_menu_page(
 		$main_page_hook = add_menu_page(
 			__( 'Dynamic Tables', 'dynamic-table-blocks' ),
 			__( 'Dynamic Tables', 'dynamic-table-blocks' ),
@@ -62,9 +57,7 @@ class DTBK_Admin {
 			40
 		);
 
-		if ( $main_page_hook ) {
-			$this->admin_page_assets[ $main_page_hook ] = $main_page_assets;
-		}
+		$this->register_admin_app_assets( $main_page_hook );
 
 		/**
 		 * Ensure the URL Base uses the plugin slug rather than transforming the Dyamic Tables plugin name
@@ -78,7 +71,7 @@ class DTBK_Admin {
 		// make the location 21 for network page
 		$menu_slug = 'dynamic-table-blocks/main-menu.php';
 
-		// add_submenu_page(
+		// Main menu defined as default
 		$main_submenu_page_hook = add_submenu_page(
 			$parent_slug,
 			__( 'Main Admin', 'dynamic-table-blocks' ),
@@ -88,9 +81,7 @@ class DTBK_Admin {
 			array( $this, 'plugin_main_admin' )
 		);
 
-		if ( $main_submenu_page_hook ) {
-			$this->admin_page_assets[ $main_submenu_page_hook ] = $main_page_assets;
-		}
+		$this->register_admin_app_assets( $main_submenu_page_hook );
 
 		$menu_slug = 'list_dynamic_table_blocks';
 
@@ -116,9 +107,31 @@ class DTBK_Admin {
 	}
 
 	/**
+	 * Associate a WordPress admin screen with the shared admin app bundle.
+	 *
+	 * @since - 2.0.1
+	 *
+	 * @param string|false $hook Screen hook returned by WordPress menu registration.
+	 * @return void
+	 */
+	private function register_admin_app_assets( $hook ) {
+		if ( ! $hook ) {
+			return;
+		}
+
+		$this->admin_page_assets[ $hook ] = array(
+			'entry'        => 'admin/main/index',
+			'handle'       => 'dtbk-admin-main',
+			'legacy_style' => false,
+		);
+	}
+
+
+	/**
 	 * Enqueue admin assets for Dynamic Tables admin screens.
 	 *
-	 * @since   1.0.0
+	 * @since - 1.0.0
+	 * @since - 2.0.1 Selects the assets for the current screen hook.
 	 *
 	 * @param string $hook Current admin page hook suffix (provided by WordPress).
 	 *
@@ -245,7 +258,7 @@ class DTBK_Admin {
 	/**
 	 * Enqueue a compiled admin entry and its generated stylesheet.
 	 *
-	 * @since 2.1.0
+	 * @since 2.0.1
 	 *
 	 * @param string $handle Script handle.
 	 * @param string $entry  Entry path relative to the build directory.
@@ -314,27 +327,31 @@ class DTBK_Admin {
 	public function handle_form() {
 		$notices = new DTBK_Admin_Notices();
 
-		$keep_tables_value = isset( $_POST['dtbk_keep_tables_on_uninstall'] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- Checked elsewhere.
-		update_option( 'dtbk_keep_tables_on_uninstall', $keep_tables_value );
+		$keep_tables_value = isset( $_POST['dtbk_keep_tables_on_uninstall'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- Checked elsewhere.
+		$enable_cron       = isset( $_POST['dtbk_cron_enabled'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- Checked elsewhere.
+		$enable_defaults   = isset( $_POST['dtbk_enable_block_defaults'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- Checked elsewhere.
 
-		$enable_cron = isset( $_POST['dtbk_cron_enabled'] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- Checked elsewhere.
-		update_option( 'dtbk_cron_enabled', $enable_cron );
-
-		$enable_block_defaults = isset( $_POST['dtbk_enable_block_defaults'] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing -- Checked elsewhere.
-		update_option( 'dtbk_enable_block_defaults', $enable_block_defaults );
+		dtbk_update_settings(
+			array(
+				'keep_tables_on_uninstall' => $keep_tables_value,
+				'cron_enabled'             => $enable_cron,
+				'enable_block_defaults'    => $enable_defaults,
+			)
+		);
 
 		echo $notices->admin_notice_library( 'save-success' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted HTML
 
-		if ( $keep_tables_value === '0' ) {
+		if ( ! $keep_tables_value ) {
 			echo $notices->admin_notice_library( 'uninstall-table-warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted HTML
 		}
 	}
 
 	/**
-	 * Register all output admin main page
+	 * Render the Main admin screen.
 	 *
-	 * @since   1.0.0
-	 * @since   1.4.6 - Added option to enable default block styles.
+	 * @since - 1.0.0
+	 * @since - 1.4.6 - Added option to enable default block styles.
+	 * @since - 2.0.1 Mounts the shared admin app and supplies the maintenance schedule.
 	 */
 	public function plugin_main_admin() {
 		$notices     = new DTBK_Admin_Notices();
@@ -350,9 +367,28 @@ class DTBK_Admin {
 			$this->handle_form();
 		}
 
+		$next_scheduled = $next ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $next ) : '';
+		$this->render_admin_app( 'main', array( 'nextScheduled' => $next_scheduled ) );
+	}
+
+	/**
+	 * Render the shared mount point for a plugin admin page.
+	 *
+	 * @since 2.0.1
+	 *
+	 * @param string $page_id   Page ID matching an entry in src/admin/pages.js.
+	 * @param array  $page_data Public data needed when the page first renders.
+	 * @return void
+	 */
+	private function render_admin_app( $page_id, array $page_data = array() ) {
+		$json = wp_json_encode( (object) $page_data );
 		?>
 		<div class="wrap dtbk-setting-default">
-			<div id="dtbk-admin-root" data-page="main"></div>
+			<div
+				id="dtbk-admin-root"
+				data-page="<?php echo esc_attr( $page_id ); ?>"
+				data-page-data="<?php echo esc_attr( false === $json ? '{}' : $json ); ?>"
+			></div>
 		</div>
 		<?php
 	}

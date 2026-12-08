@@ -57,7 +57,7 @@ class DTBK_Maintenance {
 	 *
 	 * @var string
 	 */
-	protected $option_enabled = 'dtbk_cron_enabled';
+	// protected $option_enabled = 'dtbk_cron_enabled';
 
 	/**
 	 * Transient key for cron lock.
@@ -132,7 +132,9 @@ class DTBK_Maintenance {
 	 * @return bool
 	 */
 	public function is_enabled() {
-		return (bool) get_option( $this->option_enabled, 1 );
+		$settings = dtbk_get_settings_option();
+
+		return (bool) $settings['cron_enabled'];
 	}
 
 	/**

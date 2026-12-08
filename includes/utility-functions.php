@@ -185,3 +185,100 @@ function dtbk_verify_external_link_url( $candidate ) {
 
 	return esc_url_raw( $final_url, array( 'http', 'https' ) );
 }
+
+/**
+ * Return the default configurable plugin settings.
+ *
+ * @since 2.0.1
+ *
+ * @return array
+ */
+function dtbk_get_settings_defaults() {
+	return array(
+		'keep_tables_on_uninstall' => true,
+		'cron_enabled'             => true,
+		'enable_block_defaults'    => true,
+	);
+}
+
+/**
+ * Return the default internal system settings.
+ *
+ * @since 2.0.1
+ *
+ * @return array
+ */
+function dtbk_get_system_defaults() {
+	return array(
+		'version'           => '',
+		'activation_status' => '',
+		'token'             => '',
+	);
+}
+
+/**
+ * Return the configurable plugin settings with defaults applied.
+ *
+ * @since 2.0.1
+ *
+ * @return array
+ */
+function dtbk_get_settings_option() {
+	$settings = get_option( 'dtbk_settings', array() );
+
+	if ( ! is_array( $settings ) ) {
+		$settings = array();
+	}
+
+	return wp_parse_args( $settings, dtbk_get_settings_defaults() );
+}
+
+/**
+ * Return the internal system settings with defaults applied.
+ *
+ * @since 2.0.1
+ *
+ * @return array
+ */
+function dtbk_get_system_option() {
+	$system = get_option( 'dtbk_system', array() );
+
+	if ( ! is_array( $system ) ) {
+		$system = array();
+	}
+
+	return wp_parse_args( $system, dtbk_get_system_defaults() );
+}
+
+/**
+ * Update one or more configurable plugin settings.
+ *
+ * Existing and future settings not included in the update are preserved.
+ *
+ * @since 2.0.1
+ *
+ * @param array $values Setting values to update.
+ * @return bool
+ */
+function dtbk_update_settings( array $values ) {
+	$settings = array_merge( dtbk_get_settings_option(), $values );
+
+	return update_option( 'dtbk_settings', $settings );
+}
+
+/**
+ * Update one or more internal system settings.
+ *
+ * The system option remains non-autoloaded because it contains the signing
+ * token and is not required on most requests.
+ *
+ * @since 2.0.1
+ *
+ * @param array $values System setting values to update.
+ * @return bool
+ */
+function dtbk_update_system_settings( array $values ) {
+	$system = array_merge( dtbk_get_system_option(), $values );
+
+	return update_option( 'dtbk_system', $system, false );
+}

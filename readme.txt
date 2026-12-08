@@ -1,7 +1,7 @@
 === Dynamic Tables ===
 Contributors:      glschaub, myfamilyweb
 Tags:              tables, data table, responsive tables, table block, gutenberg table
-Tested up to:      7.1
+Tested up to:      7.2
 Stable tag:        2.0.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -191,6 +191,9 @@ No. This plugin is free to use. However, we are planning for a premium version o
 10. Set column width (corresponding configuration is available for rows too)
 
 == Changelog ==
+= 2.1.0 =
+* Refactor Administration page framework in preparation for new features that will require more complex pages
+
 = 2.0.0 =
 * Introduced broad database schema updates to support future functionality
 * Make Site Content cells display the content title and link if those are configured to appear in the image, but no image is associated with the content

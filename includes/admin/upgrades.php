@@ -32,20 +32,31 @@ class DynamicTableBlocksVersionManagement {
 	 *
 	 * @since 1.0.0
 	 * @since 2.0.0 Changed dtbk-version to dtbk_version
+	 * @since 2.0.1 Reads the version from the grouped system option.
 	 *
 	 * @return void
 	 */
 	public function __construct() {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
-		$installed_version = get_option( 'dtbk_version', false );
+		$system            = get_option( 'dtbk_system', array() );
+		$installed_version = (
+			is_array( $system )
+			&& ! empty( $system['version'] )
+		)
+			? $system['version']
+			: false;
 
-		// Support the legacy option name used by older upgrade checks.
-		if ( $installed_version === false ) {
+		// Support the scalar option names used before the grouped option.
+		if ( false === $installed_version ) {
+			$installed_version = get_option( 'dtbk_version', false );
+		}
+
+		if ( false === $installed_version ) {
 			$installed_version = get_option( 'dtbk-version', false );
 		}
 
-		if ( $installed_version !== false ) {
+		if ( is_string( $installed_version ) && '' !== $installed_version ) {
 			$this->current_db_version = $installed_version;
 		}
 	}
@@ -101,38 +112,39 @@ class DynamicTableBlocksVersionManagement {
 		restore_current_blog();
 	}
 
-	public function deactivate_dynamic_table_blocks() {
-		?><div>
-			<p class="dtbk-deactivate">
-				Do you want to remove underlying data tables?
-			</p>
-		</div>
-		<?php
-
-		// Disable and remove cron.
-		$maintenance = DTBK_Maintenance::get_instance();
-		$maintenance->unschedule_cron_event();
-		delete_transient( 'drbk_cron_lock' );
+	/**
+	 * Clear scheduled maintenance when the plugin is deactivated.
+	 *
+	 * @since 2.0.1
+	 * @return void
+	 */
+	public static function deactivate_dynamic_table_blocks() {
+		wp_clear_scheduled_hook( 'dtbk_dynamic_tables' );
+		delete_transient( 'dynamic_tables_cron_lock' );
 	}
 
-	public function uninstall_dynamic_table_blocks( $network_wide ) {
-		// Network (multisite) activation
-		if ( DTBK_IS_MULTISITE and $network_wide ) {
-			$sites = get_sites();
-			foreach ( $sites as $site ) {
-				switch_to_blog( $site->blog_id );
-				if ( get_option( 'dtbk_keep_tables_on_uninstall' ) ) {
-					update_option( 'dtbk_activation_status', 'Uninstalled' );
-				} else {
-					$this->remove_environment_on_deactivation();
-				}
-				restore_current_blog();
-			}
-		} elseif ( get_option( 'dtbk_keep_tables_on_uninstall' ) ) {
-			update_option( 'dtbk_activation_status', 'Uninstalled' );
-		} else {
-			$this->remove_environment_on_deactivation();
+	/**
+	 * Apply the current site's data retention preference on plugin deletion.
+	 *
+	 * @since 2.0.1
+	 * @return void
+	 */
+	public static function uninstall_dynamic_table_blocks() {
+		$settings    = get_option( 'dtbk_settings', array() );
+		$keep_tables = $settings['keep_tables_on_uninstall'] ?? get_option( 'dtbk_keep_tables_on_uninstall', null );
+
+		if ( null === $keep_tables && '' === dtbk_get_system_option()['version'] ) {
+			return;
 		}
+
+		self::deactivate_dynamic_table_blocks();
+
+		if ( $keep_tables ?? true ) {
+			dtbk_update_system_settings( array( 'activation_status' => 'Uninstalled' ) );
+			return;
+		}
+
+		self::remove_environment_on_uninstall();
 	}
 
 	/**
@@ -143,39 +155,11 @@ class DynamicTableBlocksVersionManagement {
 	 * @since 1.0.0
 	 * @since 1.4.6 - Added option to enable default block styles.
 	 * @since 2.0.0 - Moved SQL to a separate file and removed unreliable code.
+	 * @since 2.0.1 - Stores settings in grouped options.
 	 *
 	 * @return void
 	 */
 	public function create_environment_on_activation() {
-		if ( get_option( 'dtbk_activation_status' ) ) {
-			update_option( 'dtbk_activation_status', 'Active' );
-		} else {
-			add_option( 'dtbk_activation_status', 'Active' );
-			add_option( 'dtbk_keep_tables_on_uninstall', 1 );
-		}
-
-		// Establish security token
-		if ( ! get_option( 'dtbk_token', false ) ) {
-			// Random, high entropy, stored only in DB
-			$secret = wp_generate_password( 64, true, true );
-			add_option( 'dtbk_token', $secret, '', false ); // autoload = false
-		}
-
-		// Ensure cron is enabled and scheduled on activation.
-		$maintenance = DTBK_Maintenance::get_instance();
-
-		if ( false === get_option( 'dtbk_cron_enabled', false ) ) {
-			update_option( 'dtbk_cron_enabled', 1 );
-		}
-
-		if ( false === get_option( 'dtbk_enable_block_defaults', false ) ) {
-			add_option( 'dtbk_enable_block_defaults', '1' );
-		}
-
-		if ( $maintenance->is_enabled() ) {
-			$maintenance->ensure_cron_scheduled();
-		}
-
 		if ( ! $this->maybe_upgrade() ) {
 			wp_die(
 				esc_html__( 'Dynamic Tables could not create or update its database tables.', 'dynamic-table-blocks' ),
@@ -183,18 +167,39 @@ class DynamicTableBlocksVersionManagement {
 				array( 'back_link' => true )
 			);
 		}
+
+		// Create the configurable settings option with all current defaults.
+		dtbk_update_settings( array() );
+
+		$system                      = dtbk_get_system_option();
+		$system['activation_status'] = 'Active';
+
+		// Establish a random, high-entropy security token.
+		if ( empty( $system['token'] ) ) {
+			$system['token'] = wp_generate_password( 64, true, true );
+		}
+		dtbk_update_system_settings( $system );
+
+		// Ensure cron is enabled and scheduled on activation.
+		$maintenance = DTBK_Maintenance::get_instance();
+
+		if ( $maintenance->is_enabled() ) {
+			$maintenance->ensure_cron_scheduled();
+		}
 	}
 
 	/**
 	 * Return database migrations in the order they must run.
 	 *
 	 * @since 2.0.0
+	 * @since 2.0.1 Added the grouped-options migration.
 	 *
 	 * @return array Database upgrades indexed by version.
 	 */
 	private function get_database_upgrades() {
 		return array(
 			'2.0.0' => array(
+				'update_schema'    => true,
 				'nullable_columns' => array(
 					array(
 						'table_suffix'        => 'dtbk_tables',
@@ -222,6 +227,9 @@ class DynamicTableBlocksVersionManagement {
 					),
 				),
 				'migration'        => 'upgrade_to_2_0_0',
+			),
+			'2.0.1' => array(
+				'migration' => 'upgrade_to_2_0_1',
 			),
 		);
 	}
@@ -408,7 +416,104 @@ class DynamicTableBlocksVersionManagement {
 		return true;
 	}
 
-	private function remove_environment_on_deactivation() {
+	/**
+	 * Convert legacy scalar options into the grouped options.
+	 *
+	 * Values already stored in the grouped options take precedence. Legacy
+	 * values fill only missing keys, followed by the registered defaults.
+	 *
+	 * @since 2.0.1
+	 *
+	 * @return bool True when the grouped options were stored successfully.
+	 */
+	private function upgrade_to_2_0_1() {
+		$settings_option = get_option( 'dtbk_settings', false );
+		$settings_exists = false !== $settings_option;
+		$settings        = is_array( $settings_option )
+			? $settings_option
+			: array();
+
+		$legacy_settings = array(
+			'keep_tables_on_uninstall' => 'dtbk_keep_tables_on_uninstall',
+			'cron_enabled'             => 'dtbk_cron_enabled',
+			'enable_block_defaults'    => 'dtbk_enable_block_defaults',
+		);
+
+		foreach ( dtbk_get_settings_defaults() as $name => $default_value ) {
+			if ( array_key_exists( $name, $settings ) ) {
+				$settings[ $name ] = (bool) $settings[ $name ];
+				continue;
+			}
+
+			$legacy_value = get_option( $legacy_settings[ $name ], null );
+			$settings[ $name ] = null === $legacy_value
+				? $default_value
+				: (bool) $legacy_value;
+		}
+
+		$system_option = get_option( 'dtbk_system', false );
+		$system_exists = false !== $system_option;
+		$system        = is_array( $system_option )
+			? $system_option
+			: array();
+
+		$legacy_system = array(
+			'version'           => 'dtbk_version',
+			'activation_status' => 'dtbk_activation_status',
+			'token'             => 'dtbk_token',
+		);
+
+		foreach ( dtbk_get_system_defaults() as $name => $default_value ) {
+			if ( isset( $system[ $name ] ) && '' !== $system[ $name ] ) {
+				$system[ $name ] = (string) $system[ $name ];
+				continue;
+			}
+
+			$legacy_value = get_option( $legacy_system[ $name ], null );
+			$system[ $name ] = null === $legacy_value
+				? $default_value
+				: (string) $legacy_value;
+		}
+
+		if ( $settings_exists ) {
+			update_option( 'dtbk_settings', $settings );
+		} else {
+			add_option( 'dtbk_settings', $settings );
+		}
+
+		if ( $system_exists ) {
+			update_option( 'dtbk_system', $system, false );
+		} else {
+			add_option( 'dtbk_system', $system, '', false );
+		}
+
+		/*
+		 * Do not remove the source options unless both destination options
+		 * contain the expected values.
+		 */
+		if (
+			$settings !== get_option( 'dtbk_settings', array() )
+			|| $system !== get_option( 'dtbk_system', array() )
+		) {
+			return false;
+		}
+
+		$legacy_options = array(
+			'dtbk_keep_tables_on_uninstall',
+			'dtbk_cron_enabled',
+			'dtbk_enable_block_defaults',
+			'dtbk_activation_status',
+			'dtbk_token',
+		);
+
+		foreach ( $legacy_options as $option_name ) {
+			delete_option( $option_name );
+		}
+
+		return true;
+	}
+
+	private static function remove_environment_on_uninstall() {
 		global $wpdb;
 
 		// Plugin tables
@@ -429,10 +534,22 @@ class DynamicTableBlocksVersionManagement {
 		$sql = "DROP TABLE  IF EXISTS $dtbk_cells_tbl";
 		$wpdb->query( $sql );
 
-		delete_option( 'dtbk_version' );
-		delete_option( 'dtbk_keep_tables_on_uninstall' );
-		delete_option( 'dtbk_activation_status' );
-		delete_option( 'dtbk_token' );
+		delete_option( 'dtbk_settings' );
+		delete_option( 'dtbk_system' );
+
+		$legacy_options = array(
+			'dtbk_version',
+			'dtbk-version',
+			'dtbk_keep_tables_on_uninstall',
+			'dtbk_cron_enabled',
+			'dtbk_enable_block_defaults',
+			'dtbk_activation_status',
+			'dtbk_token',
+		);
+
+		foreach ( $legacy_options as $option_name ) {
+			delete_option( $option_name );
+		}
 	}
 
 	/**
@@ -444,6 +561,7 @@ class DynamicTableBlocksVersionManagement {
 	 */
 	public function maybe_upgrade() {
 		$pending_upgrades = array();
+		$update_schema    = false;
 
 		foreach ( $this->get_database_upgrades() as $version => $upgrade ) {
 			if ( ! $this->dtbk_version_compare( $this->current_db_version, '<', $version ) ) {
@@ -451,6 +569,7 @@ class DynamicTableBlocksVersionManagement {
 			}
 
 			$pending_upgrades[ $version ] = $upgrade;
+			$update_schema                = $update_schema || ! empty( $upgrade['update_schema'] );
 		}
 
 		if ( empty( $pending_upgrades ) ) {
@@ -477,7 +596,7 @@ class DynamicTableBlocksVersionManagement {
 			}
 		}
 
-		if ( ! $this->apply_database_schema() ) {
+		if ( $update_schema && ! $this->apply_database_schema() ) {
 			return false;
 		}
 
@@ -496,7 +615,9 @@ class DynamicTableBlocksVersionManagement {
 			 * Record each completed migration separately. If a later migration
 			 * fails, the successful migrations will not run again on retry.
 			 */
-			$this->dtbk_update_db_version( $version );
+			if ( ! $this->dtbk_update_db_version( $version ) ) {
+				return false;
+			}
 		}
 
 		/*
@@ -529,15 +650,28 @@ class DynamicTableBlocksVersionManagement {
 	 *
 	 *  @since   1.0.0
 	 *  @since   2.0.0 Update version upgrade detection mechanism
+	 *  @since   2.0.1 Store the version in the grouped system option.
 	 *
 	 *  @param   string $version The new version.
-	 *  @return  void
+	 *  @return  bool True when the version is confirmed in storage.
 	 */
 	public function dtbk_update_db_version( $version = '' ) {
-		update_option( 'dtbk_version', $version );
+		dtbk_update_system_settings(
+			array(
+				'version' => $version,
+			)
+		);
+
+		if ( $version !== dtbk_get_system_option()['version'] ) {
+			return false;
+		}
+
+		delete_option( 'dtbk_version' );
 		delete_option( 'dtbk-version' );
 
 		$this->current_db_version = $version;
+
+		return true;
 	}
 
 	/**

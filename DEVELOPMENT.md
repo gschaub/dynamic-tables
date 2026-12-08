@@ -89,6 +89,16 @@ Before creating worktrees, establish the primary repository at its permanent loc
 
 For simultaneous runtime testing, connect different Local sites to different worktrees. If one site is used for several branches, stop its build watcher and WordPress environment before changing its junction target.
 
+## Adding a React admin page
+
+1. Register the WordPress menu or submenu in `DTBK_Admin::admin_menu()` with the appropriate capability. Pass the returned screen hook to `register_admin_app_assets()`.
+2. In the menu callback, call `render_admin_app()` with the page ID and any initial public data. Keep the capability check on any REST endpoint the page uses.
+3. Add the same page ID and its component to `src/admin/pages.js`. Use `AdminPage` for the layout and the top notice list. Read initial data from the `pageData` prop.
+4. Rebuild and open both Main and the new screen in WordPress. Verify direct navigation, access with and without the required capability, and notice placement.
+
+The shared admin bundle is generated at `build/admin/main/index.*`. Adding a route does not require another webpack entry.
+
+
 ## Runtime verification
 
 After connecting a checkout to WordPress, verify at minimum:

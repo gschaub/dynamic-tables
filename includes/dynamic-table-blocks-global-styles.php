@@ -24,7 +24,9 @@ defined( 'ABSPATH' ) || exit;
  * @return WP_Theme_JSON_Data
  */
 function dtbk_add_block_global_style_defaults( $theme_json ) {
-	if ( '1' !== get_option( 'dtbk_enable_block_defaults', '1' ) ) {
+	$settings = \DynamicTableBlocks\dtbk_get_settings_option();
+
+	if ( ! $settings['enable_block_defaults'] ) {
 		return $theme_json;
 	}
 

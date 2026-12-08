@@ -4,7 +4,7 @@
  * Description:       Create custom table blocks with highly customizable and responsive formats
  * Requires at least: 6.1
  * Requires PHP:      8.0
- * Version:           2.0.0
+ * Version:           2.0.1
  * Author:            Gregory Schaub
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -36,7 +36,7 @@ final class DynamicTableBlocks {
 	 * @var string
 	 */
 
-	public $version = '2.0.0';
+	public $version = '2.0.1';
 
 	/**
 	 * The plugin settings array.
@@ -83,7 +83,8 @@ final class DynamicTableBlocks {
 	/**
 	 * Startup object
 	 *
-	 * @since   1.0.0
+	 * @since 1.0.0
+	 * @since 2.0.1 Initializes the REST settings registrar.
 	 *
 	 * @return void
 	 */
@@ -96,7 +97,7 @@ final class DynamicTableBlocks {
 		define( 'DTBK_BASENAME', plugin_basename( __FILE__ ) );
 		define( 'DTBK_VERSION', $this->version );
 		define( 'DTBK_MAJOR_VERSION', 2 );
-		define( 'DTBK_UPGRADE_VERSION', '2.0.0' ); // Highest database schema version. See upgrades.php.
+		define( 'DTBK_UPGRADE_VERSION', '2.0.1' ); // Highest completed plugin migration. See upgrades.php.
 		define( 'DTBK_IS_MULTISITE', is_multisite() ? true : false );
 		if ( DTBK_IS_MULTISITE ) {
 			define( 'DTBK_ALLOW_MULTISITE_ACTIVATION', false );
@@ -144,7 +145,7 @@ final class DynamicTableBlocks {
 		}
 
 		register_activation_hook( __FILE__, array( $version_management, 'activate_dynamic_table_blocks' ) );
-		register_deactivation_hook( __FILE__, array( $version_management, 'uninstall_dynamic_table_blocks' ) );
+		register_deactivation_hook( __FILE__, array( DynamicTableBlocksVersionManagement::class, 'deactivate_dynamic_table_blocks' ) );
 		$version_management->maybe_upgrade();
 
 		// Initialize Web Services
@@ -211,7 +212,6 @@ final class DynamicTableBlocks {
 	 *
 	 * @since 1.0.0
 	 * @since 1.4.6 Add support for ancillary link resolution endpoint.
-	 * @since 2.0.1 Register WP options for admin reconfiguration
 	 *
 	 * @return void
 	 */
@@ -224,7 +224,10 @@ final class DynamicTableBlocks {
 	 * Register a dynamic table block
 	 *
 	 * Description - This method supports access to front and back end
-	 * dynamic table block through WordPress' standard block framework
+	 * dynamic table block through WordPress' standard block framework.
+	 *
+	 * @since 1.0.0
+	 * @since 2.0.1 Loads metadata from the block-specific build directory.
 	 *
 	 * @return void
 	 */

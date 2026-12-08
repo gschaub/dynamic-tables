@@ -1,6 +1,6 @@
 {
 	"name": "dynamic-table-blocks",
-	"version": "2.0.0",
+	"version": "2.0.1",
 	"description": "Create custom table blocks with highly customizable and responsive formats",
 	"author": "Gregory Schaub",
 	"license": "GPL-2.0-or-later",
@@ -41,7 +41,7 @@
 		"@wordpress/dataviews": "^22.1.0",
 		"@wordpress/dom-ready": "^5.2.0",
 		"@wordpress/icons": "^15.2.0",
-		"@wordpress/ui": "^0.23.0",
+		"@wordpress/ui": "^0.27.0",
 		"clsx": "^2.1.1"
 	}
 }
