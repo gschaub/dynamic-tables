@@ -14217,7 +14217,7 @@ function Edit(props) {
               label: "Borders",
               isCompact: true,
               colors: borderBoxColors,
-              value: bodyBorder,
+              value: bodyBorder ?? undefined,
               onChange: e => onBodyBorder(table, e)
             })
           })]
@@ -16740,7 +16740,7 @@ function getBorderStyle(border, borderLocation, borderAttribute, borderType) {
   switch (borderType) {
     case 'split':
       {
-        return border[borderLocation][borderAttribute];
+        return border[borderLocation]?.[borderAttribute];
       }
     case 'flat':
       {

@@ -399,7 +399,7 @@ export function getBorderStyleType(border) {
 export function getBorderStyle(border, borderLocation, borderAttribute, borderType) {
 	switch (borderType) {
 		case 'split': {
-			return border[borderLocation][borderAttribute];
+			return border[borderLocation]?.[borderAttribute];
 		}
 
 		case 'flat': {

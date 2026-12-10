@@ -4667,7 +4667,7 @@ export default function Edit(props) {
 								label="Borders"
 								isCompact
 								colors={borderBoxColors}
-								value={bodyBorder}
+								value={bodyBorder ?? undefined}
 								onChange={e => onBodyBorder(table, e)}
 							/>
 						</PanelRow>
