@@ -1,8 +1,8 @@
 # Dynamic Tables #
 **Contributors:** [glschaub](https://profiles.wordpress.org/glschaub/), [myfamilyweb](https://profiles.wordpress.org/myfamilyweb/)  
 **Tags:**              tables, data table, responsive tables, table block, gutenberg table  
-**Tested up to:**      7.1  
-**Stable tag:**        2.0.0  
+**Tested up to:**      7.2  
+**Stable tag:**        2.0.1  
 **License:**           GPL-2.0-or-later  
 **License URI:**       https://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -191,9 +191,13 @@ No. This plugin is free to use. However, we are planning for a premium version o
 10. Set column width (corresponding configuration is available for rows too)
 
 ## Changelog ##
+### 2.0.1 ###
+* Refactor Administration page framework in preparation for new features that will require more complex pages
+* Bump support for WordPress 7.2
+
 ### 2.0.0 ###
 * Introduced broad database schema updates to support future functionality
-* Have Site Content cells display the content title and link if those are configured to appear in the image, but no image is associated with the content
+* Make Site Content cells display the content title and link if those are configured to appear in the image, but no image is associated with the content
 * Provided for easier arrow navigation within a General cell
 * Fixed a bug that prevented formatting of General cell content
 * Fixed a bug that caused the table to crash if a page reference was not found
