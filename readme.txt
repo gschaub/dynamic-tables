@@ -2,7 +2,7 @@
 Contributors:      glschaub, myfamilyweb
 Tags:              tables, data table, responsive tables, table block, gutenberg table
 Tested up to:      7.2
-Stable tag:        2.0.0
+Stable tag:        2.0.1
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -191,8 +191,9 @@ No. This plugin is free to use. However, we are planning for a premium version o
 10. Set column width (corresponding configuration is available for rows too)
 
 == Changelog ==
-= 2.1.0 =
+= 2.0.1 =
 * Refactor Administration page framework in preparation for new features that will require more complex pages
+* Bump support for WordPress 7.2
 
 = 2.0.0 =
 * Introduced broad database schema updates to support future functionality

@@ -15,15 +15,33 @@ The repository does not need to reside under `wp-content`. A WordPress site can 
 
 ## Provision a checkout
 
-Run these commands from the checkout root:
+From the checkout root, compare the Node version in `.nvmrc` with the version active in your shell.
 
 ```powershell
-nvm use 22
-npm ci
+Get-Content .nvmrc
+node --version
+```
+
+Use the version in `.nvmrc` to match CI. If you use NVM, run `nvm use 22` to activate an existing Node 22 installation. If Node 22 is missing, run `nvm install 22` first.
+
+Install the dependencies for this checkout.
+
+```powershell
+npm ci --include=dev
 composer install
 ```
 
 `node_modules` and `vendor` are ignored and are not shared between Git worktrees. Run both installation commands in every newly created worktree.
+
+### Refresh a checkout after a merge
+
+Git brings in committed changes to dependency manifests, lockfiles, and `.nvmrc`. Each checkout uses the Node version active in its shell and its own installed dependencies.
+
+1. Check `.nvmrc` and `node --version` in the checkout that received the merge. If the versions differ, activate the version in `.nvmrc` using the steps above.
+2. Run `npm ci --include=dev` if `package.json` or `package-lock.json` changed, or if `node_modules` is missing or stale. This reinstalls the dependencies from the lockfile, including the development packages needed for the build.
+3. Run `composer install` if `composer.json` or `composer.lock` changed, or if `vendor` is missing or stale.
+
+After an npm reinstall, `npm ls --depth=0` reports missing or invalid top-level dependencies. Run `npm run build` to verify compilation. In PowerShell, `$LASTEXITCODE` immediately after the build shows its exit code. A value of `0` means the build succeeded.
 
 ## JavaScript and CSS commands
 
@@ -83,11 +101,100 @@ Running a plugin PHP file directly does not bootstrap WordPress and can produce 
 
 ## Worktrees
 
-Each worktree is a complete tracked checkout with its own current branch, working files, staging area, ignored dependencies, and generated files. Worktrees share the primary repository's Git object database and branch metadata.
+A branch is a line of Git history. A worktree is a folder where you can use that branch. Keep `main` open in the primary repository folder and open the feature worktree in a second VS Code window. The two folders share committed history and have separate working files, staging areas, and installed dependencies.
 
-Before creating worktrees, establish the primary repository at its permanent location. Do not move the primary repository afterward.
+The examples use PowerShell and a branch named `feature/my-change`. Replace the example branch name and folder paths with your own. Use `git status --short --branch` to confirm the current branch before running commands. If a Git command reports an error, stop there and resolve it before continuing.
 
-For simultaneous runtime testing, connect different Local sites to different worktrees. If one site is used for several branches, stop its build watcher and WordPress environment before changing its junction target.
+### Create a branch and worktree
+
+1. Open the primary repository folder in VS Code. Confirm that `git status --short --branch` shows `main` with no changed files listed. If another branch is checked out and the working files are clean, run `git switch main`.
+2. Update your view of GitHub and bring any new `origin/main` commits into local `main`. `origin/main` represents GitHub's `main` as of your last fetch. A fast-forward moves the branch pointer along existing history. If Git reports that the branches have diverged, resolve that before creating the worktree.
+
+   ```powershell
+   git fetch origin
+   git merge --ff-only origin/main
+   ```
+
+3. Create the branch and check it out in a new folder. This example makes the feature folder a sibling of the primary repository folder. Pick a folder name that is available.
+
+   ```powershell
+   git worktree add -b feature/my-change ..\dynamic-table-blocks-my-change main
+   git worktree list
+   ```
+
+   The list should show the primary folder on `[main]` and the new folder on `[feature/my-change]`. Keep the primary repository in its current location so Git can find the linked worktree.
+4. In VS Code, open a new window and use **File > Open Folder** to open the feature folder listed by Git. Confirm that the status bar shows `feature/my-change`, then follow [Provision a checkout](#provision-a-checkout) in the new window.
+
+### Switch the Local site's plugin junction
+
+Use this procedure when an existing Windows junction connects the Local site to a checkout. The junction lives at `app\public\wp-content\plugins\dynamic-table-blocks` inside the Local site folder. Keep that path the same so WordPress continues to recognize the plugin.
+
+1. Stop the site in Local and stop any `npm start` watcher for the checkout you are leaving.
+2. Replace the three example paths below. When switching to the feature, the current checkout is `main` and the next checkout is the feature worktree. To switch back, swap the two checkout paths. The script checks the existing junction and the destination plugin file before replacing the link.
+
+   ```powershell
+   & {
+       $ErrorActionPreference = 'Stop'
+       $siteFolder = 'C:\path\to\Local Sites\my-site'
+       $currentCheckout = 'C:\path\to\dynamic-table-blocks'
+       $nextCheckout = 'C:\path\to\dynamic-table-blocks-my-change'
+
+       $pluginLink = Join-Path $siteFolder 'app\public\wp-content\plugins\dynamic-table-blocks'
+       $currentTarget = (Get-Item -LiteralPath $currentCheckout).FullName
+       $nextTarget = (Get-Item -LiteralPath $nextCheckout).FullName
+       $junction = Get-Item -LiteralPath $pluginLink
+
+       if ($junction.LinkType -ne 'Junction' -or $junction.Target -notcontains $currentTarget) {
+           throw 'The plugin path is not a junction to the expected checkout.'
+       }
+       if (-not (Test-Path -LiteralPath (Join-Path $nextTarget 'dynamic-table-blocks.php') -PathType Leaf)) {
+           throw 'The destination checkout does not contain the plugin file.'
+       }
+
+       [System.IO.Directory]::Delete($pluginLink, $false)
+       New-Item -ItemType Junction -Path $pluginLink -Value $nextTarget | Out-Null
+       Get-Item -LiteralPath $pluginLink | Format-List LinkType, Target
+   }
+   ```
+
+3. Confirm that the output shows `LinkType : Junction` and that `Target` is the checkout you want to test. Start the site in Local. If you need a build watcher, start it in the VS Code window for that checkout.
+
+For simultaneous testing, give each Local site its own junction and point each one at a different checkout.
+
+### Merge the feature back into `main`
+
+1. **In the feature window**, stop the build watcher and run `git status --short --branch`. Review the changes you intend to merge, including any generated build output. In VS Code's **Source Control** view, use **+** to stage the files you want in the commit, enter a message, and select **Commit**. Staging selects the files for the next commit. Uncommitted changes stay in the feature folder.
+2. Run the relevant build, lint, and [runtime checks](#runtime-verification). Review any files changed by the build and commit the generated changes that belong with the feature before merging.
+3. **In the primary window**, confirm that `git status --short --branch` shows `main` with no changed files listed. Run the following commands in order. If either fast-forward fails, check which branch has new commits and reconcile the histories before trying again.
+
+   ```powershell
+   git fetch origin
+   git merge --ff-only origin/main
+   git merge --ff-only feature/my-change
+   git log -1 --oneline --decorate
+   git rev-list --left-right --count main...feature/my-change
+   git status --short --branch
+   ```
+
+   After the fast-forward, the log should show both branch names at the same commit and the comparison should print `0 0`. An `[ahead N]` status counts local commits waiting to be pushed to GitHub.
+
+   Follow [Refresh a checkout after a merge](#refresh-a-checkout-after-a-merge) in the primary window.
+4. When ready to update GitHub, run `git push origin main` from the primary window or use **Git: Push** there. After a successful push, `git status --short --branch` should show `## main...origin/main` with no ahead or behind count.
+5. [Switch the site's junction](#switch-the-local-sites-plugin-junction) back to the primary checkout, verify its target, and run your final checks from `main`.
+
+### Remove the worktree and branch
+
+1. Confirm the site's junction points to the primary checkout. In the feature window, check `git status --short --branch` and save any uncommitted or untracked files you want to keep. Removing the worktree also removes its local dependencies and other ignored files. Close the feature window.
+2. From the primary window on `main`, run `git log --oneline main..feature/my-change`. Proceed when it prints nothing, which means the feature branch has no commits missing from `main`. Then remove the feature folder and delete its local branch.
+
+   ```powershell
+   git worktree remove ..\dynamic-table-blocks-my-change
+   git branch -d feature/my-change
+   git worktree list
+   ```
+
+   Use the same folder path you used to create the worktree. If Git refuses to remove it, reopen the feature folder and check for files you still need. The final worktree list should omit the feature folder.
+3. If you pushed the feature branch to GitHub and it is no longer needed there, delete that remote branch with `git push origin --delete feature/my-change`.
 
 ## Adding a React admin page
 
