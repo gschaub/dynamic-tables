@@ -196,13 +196,31 @@ if ( is_wp_error( $table ) ) {
 		'table_labelledby'             => $table_labelledby,
 	);
 
-	foreach ( $table_cells as &$cell ) {
-		$cell_id = number_to_letter( $cell['column_id'] ) . $cell['row_id'];
+	if ( 'table' === $render_mode ) {
+		$rendered_table_cells = array();
 
-		$cell['cell_tag_id']  = get_table_cell_tag_id( $cell['table_id'], $cell_id );
-		$cell['rendered_html'] = wp_kses_post( $cell['content'] );
+		foreach ( $table_rows as $row ) {
+			$is_header = true === ( $row['attributes']['isHeader'] ?? false );
+			$row_cells = process_cells( $table_cells, $row['row_id'], $table_columns );
+
+			foreach ( $row_cells as $row_cell ) {
+				$row_cell['rendered_html'] = get_rendered_table_cell_html(
+					$row_cell,
+					$is_header,
+					$grid_show_inner_lines,
+					$grid_inner_line_width
+				);
+
+				$rendered_table_cells[] = $row_cell;
+			}
+		}
+
+		$table_cells = $rendered_table_cells;
+
+		// Refresh the previously constructed render context with processed cells.
+		$render_context['table_cells'] = $table_cells;
+
 	}
-	unset( $cell );
 
 	wp_interactivity_state(
 		'dtbk-tables',
@@ -219,19 +237,13 @@ if ( is_wp_error( $table ) ) {
 	);
 
 	$context = array(
-		'tableId'      => $table_id,
-		'headerRows'   => $header_rows['rows'],
-		'bodyRows'     => $body_rows['rows'],
-		'test'         => true,
-		'buttonLabel'  => __( 'Test is on', 'dynamic-table-blocks' ),
-		'buttonLabels' => array(
-			'on'  => __( 'Test is on', 'dynamic-table-blocks' ),
-			'off' => __( 'Test is off', 'dynamic-table-blocks' ),
-		),
-		'filter'       => array(
+		'tableId'    => $table_id,
+		'headerRows' => $header_rows['rows'],
+		'bodyRows'   => $body_rows['rows'],
+		'filter'     => array(
 			'allowFiltering' => true,
 		),
-		'hideColumn'   => array(
+		'hideColumn' => array(
 			'allowHiddenColumns' => true,
 		),
 	); ?>
@@ -242,12 +254,6 @@ if ( is_wp_error( $table ) ) {
 			style="display:block";
 		>
 			<div <?php echo wp_interactivity_data_wp_context( $context ); ?>>
-				<button
-					data-wp-on--click="actions.toggleTest"
-					data-wp-text="context.buttonLabel"
-				>
-				</button>
-
 				<?php if ( ! $hide_title ) { ?>
 				<<?php echo esc_attr( $title_tag_element ); ?> id="<?php echo esc_attr( $table_title_tag_id ); ?>"
 					class="dtbk-table-title"

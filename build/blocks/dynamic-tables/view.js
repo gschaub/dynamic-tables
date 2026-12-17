@@ -96,7 +96,7 @@ const {
       if (!cell || typeof _wordpress_interactivity__WEBPACK_IMPORTED_MODULE_0__.asDangerousHTML !== 'function') {
         return null;
       }
-      const html = state.rowCells.find(item => item.column_id === cell.column_id)?.rendered_html;
+      const html = cell.rendered_html;
       return typeof html === 'string' ? _wordpress_interactivity__WEBPACK_IMPORTED_MODULE_0__.asDangerousHTML(html) : null;
     },
     get isCurrentRowBanded() {
@@ -124,13 +124,6 @@ const {
     get visibleBodyRows() {
       // Apply the current filtering and sorting here.
       return state.currentTable?.rows?.filter(row => row.attributes?.isHeader !== true) ?? [];
-    }
-  },
-  actions: {
-    toggleTest: () => {
-      const context = getContext();
-      context.test = !context.test;
-      context.buttonLabel = context.test ? context.buttonLabels.on : context.buttonLabels.off;
     }
   }
 });

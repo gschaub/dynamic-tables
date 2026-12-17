@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Render output as a table, identical to its appearance in the editor.
  *
  * @since 1.4.7
+ * @since 2.0.2  Updates to support WordPress interactivity.
  *
  * @param array $render_context output content and props required to format it.
  * @return void
@@ -23,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function render_table_body(array $render_context) {
 	extract( $render_context, EXTR_SKIP ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- Internal, explicitly constructed render context.
 
-	if ( version_compare( wp_get_wp_version(), '7.2', '>=' ) ) {
+	if ( version_compare( wp_get_wp_version(), '7.3', '>=' ) ) {
 	?>
 		<div class="grid-scroller"
 			style="--headerRowSticky: <?php echo esc_attr( $header_row_sticky_style ); ?>">
@@ -45,9 +46,9 @@ function render_table_body(array $render_context) {
 					--gridAlignment: <?php echo esc_attr( $grid_alignment ); ?>">
 				<?php
 				if ( $enable_header_row ) { ?>
-					<p>
+					<!--
 						Header rows
-					</p>
+					-->
 
 					<template
 						data-wp-each--row="context.headerRows"
@@ -78,13 +79,10 @@ function render_table_body(array $render_context) {
 								data-wp-each-key="context.cell.column_id"
 							>
 								<div
-									data-wp-bind--id="context.cell.cell_tag_id"
-									role="columnheader"
-									class="grid-control__header-cells"
-									style="--showGridLines: <?php echo esc_attr( $grid_show_inner_lines ); ?>;
-										--gridLineWidth: <?php echo esc_attr( $grid_inner_line_width ); ?>;"
+									class="grid-control__cell-host"
 									data-wp-html="state.cellHtml"
-								></div>
+								>
+								</div>
 							</template>
 						</div>
 					</template><?php
@@ -96,9 +94,9 @@ function render_table_body(array $render_context) {
 				$body_start_grid_line + $num_rows;
 				?>
 
-				<p>
+				<!--
 					Body rows
-				</p>
+				-->
 
 				<div class="grid-control__body"
 					role="rowgroup"
@@ -134,13 +132,10 @@ function render_table_body(array $render_context) {
 								data-wp-each-key="context.cell.column_id"
 							>
 								<div
-									data-wp-bind--id="context.cell.cell_tag_id"
-									role="cell"
-									class="grid-control__body-cells"
-									style="--showGridLines: <?php echo esc_attr( $grid_show_inner_lines ); ?>;
-										--gridLineWidth: <?php echo esc_attr( $grid_inner_line_width ); ?>;"
+									class="grid-control__cell-host"
 									data-wp-html="state.cellHtml"
-								></div>
+								>
+								</div>
 							</template>
 						</div>
 					</template>
@@ -148,7 +143,9 @@ function render_table_body(array $render_context) {
 			</div>
 		</div>
 	<?php
+
 	// Render without interactivity support for older versions of WordPress.
+
 	} else { ?>
 		<div class="grid-scroller"
 			style="--headerRowSticky: <?php echo esc_attr( $header_row_sticky_style ); ?>">
@@ -172,7 +169,7 @@ function render_table_body(array $render_context) {
 
 				<?php
 				if ( $enable_header_row ) {
-					foreach ( $header_rows['rows'] as $index => $header_row ) {
+					foreach ( $header_rows['rows'] as $header_row ) {
 						?>
 						<div class="grid-control__header"
 							role="row"
@@ -194,14 +191,12 @@ function render_table_body(array $render_context) {
 								--headerTextAlignment: <?php echo esc_attr( $header_alignment ); ?>">
 						<?php
 						$header_row_cells = process_cells( $table_cells, $header_row['row_id'], $table_columns );
-						foreach ( $header_row_cells as $index => $header_cell ) {
+						foreach ( $header_row_cells as $header_cell ) {
 							?>
-								<div id="<?php echo esc_attr( $header_cell['cell_tag_id'] ); ?>"
-									role="columnheader"
-									class="grid-control__header-cells"
-									style="--showGridLines: <?php echo esc_attr( $grid_show_inner_lines ); ?>;
-									--gridLineWidth: <?php echo esc_attr( $grid_inner_line_width ); ?>;">
-								<?php echo wp_kses_post( $header_cell['content'] ); ?>
+								<div class="grid-control__cell-host">
+									<?php
+									echo $header_cell['rendered_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Generated and escaped by get_rendered_table_cell_html().
+									?>
 								</div>
 							<?php
 						}
@@ -236,7 +231,7 @@ function render_table_body(array $render_context) {
 						--bodyTextAlignment: <?php echo esc_attr( $body_alignment ); ?>">
 
 					<?php
-					foreach ( $body_rows['rows'] as $index => $body_row ) {
+					foreach ( $body_rows['rows'] as $body_row ) {
 						$calculated_classes = get_calculated_classes( $body_row['row_id'], $banded_rows, $enable_header_row );
 						?>
 						<div class="grid-control__body-row <?php echo esc_attr( $calculated_classes ); ?>"
@@ -246,42 +241,13 @@ function render_table_body(array $render_context) {
 
 							<?php
 							$body_row_cells = process_cells( $table_cells, $body_row['row_id'], $table_columns );
-							foreach ( $body_row_cells as $index => $body_cell ) {
-								/**
-								 * Added swith to identify and render each cell according to its data type
-								 *
-								 * @since 1.2
-								 */
-								switch ( $body_cell['data_type']['type'] ) {
-									case 'general':
-										?>
-										<div id="<?php echo esc_attr( $body_cell['cell_tag_id'] ); ?>"
-											role="cell"
-											class="grid-control__body-cells"
-											style="--showGridLines: <?php echo esc_attr( $grid_show_inner_lines ); ?>;
-												--gridLineWidth: <?php echo esc_attr( $grid_inner_line_width ); ?>">
-											<?php echo wp_kses_post( $body_cell['content'] ); ?>
-										</div>
-										<?php
-										break;
-									case 'date-time':
-										render_date_time_cell( $body_cell, $grid_show_inner_lines, $grid_inner_line_width );
-										break;
-									case 'number':
-										render_number_cell( $body_cell, $grid_show_inner_lines, $grid_inner_line_width );
-										break;
-									case 'checkbox':
-										render_checkbox_cell( $body_cell, $grid_show_inner_lines, $grid_inner_line_width );
-										break;
-									case 'link':
-										render_link_cell( $body_cell, $grid_show_inner_lines, $grid_inner_line_width );
-										break;
-									case 'post':
-										render_post_cell( $body_cell, $grid_show_inner_lines, $grid_inner_line_width );
-										break;
-									default:
-										$cell_text_alignment = 'left';
-								}
+							foreach ( $body_row_cells as $body_cell ) { ?>
+								<div class="grid-control__cell-host">
+									<?php
+									echo $body_cell['rendered_html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Generated and escaped by get_rendered_table_cell_html().
+									?>
+								</div>
+								<?php
 							}
 							?>
 						</div>

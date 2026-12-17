@@ -53,7 +53,7 @@ function get_table_external_data( array $table ) {
 			? (string) $cell['column_id']
 			: '';
 		$column    = $columns_by_id[ $column_id ];
-		$data_type = $column['attributes']['columnDataType']['type'];
+		$data_type = $column['attributes']['columnDataType']['type'] ?? 'general';
 
 		switch ( $data_type ) {
 			case 'post':

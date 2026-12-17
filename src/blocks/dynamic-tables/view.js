@@ -28,7 +28,7 @@ const { state } = store('dtbk-tables', {
 				return null;
 			}
 
-			const html = state.rowCells.find(item => item.column_id === cell.column_id)?.rendered_html;
+			const html = cell.rendered_html;
 			return typeof html === 'string' ? interactivity.asDangerousHTML(html) : null;
 		},
 		get isCurrentRowBanded() {
@@ -59,13 +59,6 @@ const { state } = store('dtbk-tables', {
 		get visibleBodyRows() {
 			// Apply the current filtering and sorting here.
 			return state.currentTable?.rows?.filter(row => row.attributes?.isHeader !== true) ?? [];
-		},
-	},
-	actions: {
-		toggleTest: () => {
-			const context = getContext();
-			context.test = !context.test;
-			context.buttonLabel = context.test ? context.buttonLabels.on : context.buttonLabels.off;
 		},
 	},
 });

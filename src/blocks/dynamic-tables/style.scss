@@ -99,6 +99,10 @@
 	max-height: 80vh;
 }
 
+.grid-control__cell-host {
+	display: contents;
+}
+
 .grid-control__header-cells {
 	display: flex;
 	position: relative;

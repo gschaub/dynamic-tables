@@ -381,6 +381,7 @@ function process_columns( $columns ) {
  *
  * @since 1.0.0
  * @since 1.2.0  Update to return cell data type based on column data type attribute.
+ * @since 2.0.2  Updates to support WordPress interactivity.
  *
  * @param  array $table_cells All cells for the table
  * @param  int   $row_id Current row id
@@ -415,17 +416,81 @@ function process_cells( $table_cells, $row_id, $table_columns ) {
 			$column_classes = $table_columns[ $cell['column_id'] - 1 ]['classes'];
 		}
 
-		$grid_cell = array(
-			'cell_tag_id'    => get_table_cell_tag_id( $cell['table_id'], $cell_id ),
-			'data_type'      => $column_data_type,
-			'column_classes' => $column_classes,
-			'attributes'     => $cell['attributes'],
-			'classes'        => $cell['classes'],
-			'content'        => $cell['content'],
+		$grid_cell = array_merge(
+			$cell,
+			array(
+				'cell_tag_id'    => get_table_cell_tag_id( $cell['table_id'], $cell_id ),
+				'data_type'      => $column_data_type,
+				'column_classes' => $column_classes,
+			)
 		);
+
 		array_push( $return_cells, $grid_cell );
 	}
 	return $return_cells;
+}
+
+/**
+ * Return the complete rendered HTML for a table cell.
+ *
+ * Header cells retain the existing column-header markup. Body cells are
+ * rendered according to their column data type.
+ *
+ * @since 2.0.2
+ *
+ * @param array  $cell                   Cell data and rendering attributes.
+ * @param bool   $is_header              Whether the cell belongs to a header row.
+ * @param string $grid_show_inner_lines Whether inner grid lines are displayed.
+ * @param string $grid_inner_line_width Width of the inner grid lines.
+ * @return string Rendered cell HTML.
+ */
+function get_rendered_table_cell_html( $cell, $is_header, $grid_show_inner_lines, $grid_inner_line_width ) {
+	ob_start();
+
+	if ( $is_header ) {
+		?>
+		<div id="<?php echo esc_attr( $cell['cell_tag_id'] ); ?>"
+			role="columnheader"
+			class="grid-control__header-cells"
+			style="--showGridLines: <?php echo esc_attr( $grid_show_inner_lines ); ?>;
+				--gridLineWidth: <?php echo esc_attr( $grid_inner_line_width ); ?>;">
+			<?php echo wp_kses_post( $cell['content'] ); ?>
+		</div>
+		<?php
+	} else {
+		switch ( $cell['data_type']['type'] ) {
+			case 'general':
+				?>
+				<div id="<?php echo esc_attr( $cell['cell_tag_id'] ); ?>"
+					role="cell"
+					class="grid-control__body-cells"
+					style="--showGridLines: <?php echo esc_attr( $grid_show_inner_lines ); ?>;
+						--gridLineWidth: <?php echo esc_attr( $grid_inner_line_width ); ?>">
+					<?php echo wp_kses_post( $cell['content'] ); ?>
+				</div>
+				<?php
+				break;
+			case 'date-time':
+				render_date_time_cell( $cell, $grid_show_inner_lines, $grid_inner_line_width );
+				break;
+			case 'number':
+				render_number_cell( $cell, $grid_show_inner_lines, $grid_inner_line_width );
+				break;
+			case 'checkbox':
+				render_checkbox_cell( $cell, $grid_show_inner_lines, $grid_inner_line_width );
+				break;
+			case 'link':
+				render_link_cell( $cell, $grid_show_inner_lines, $grid_inner_line_width );
+				break;
+			case 'post':
+				render_post_cell( $cell, $grid_show_inner_lines, $grid_inner_line_width );
+				break;
+		}
+	}
+
+	$rendered_html = ob_get_clean();
+
+	return false === $rendered_html ? '' : $rendered_html;
 }
 
 /**
