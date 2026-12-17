@@ -10,6 +10,7 @@ This repository contains a new WordPress plugin for gardens. The product archite
 
 ## Development standards
 
+- For Dynamic Tables worktrees, use `.nvmrc` as the source of truth for local Node.js. GitHub Actions workflow versions apply to release builds.
 - Follow WordPress coding conventions and the repository `phpcs.xml` ruleset.
 - Use the `MFWB\Gardens` namespace for future PHP code unless the user chooses another namespace.
 - Use `mfwb-gardens` as the plugin slug and text domain.

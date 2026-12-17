@@ -57,7 +57,7 @@
 .grid-control__header {
 	--startGridHeaderRowNbr: 1;
 	--endGridHeaderRowNbr: 2;
-	--gridTemplateHeaderRows: auto;
+	--grid-template-header-rows: auto;
 	--headerTextAlignment: left;
 	--headerBorderTopColor: white;
 	--headerBorderTopStyle: solid;
@@ -78,7 +78,7 @@
 	grid-column: 1 / calc(var(--gridNumColumns) + 2);
 	grid-row: var(--startGridHeaderRowNbr) / var(--endGridHeaderRowNbr);
 	grid-template-columns: subgrid;
-	grid-template-rows: var(--gridTemplateHeaderRows);
+	grid-template-rows: var(--grid-template-header-rows);
 	position: sticky;
 	border-top-color: var(--headerBorderTopColor);
 	border-top-style: var(--headerBorderTopStyle);

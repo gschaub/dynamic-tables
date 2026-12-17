@@ -9,6 +9,14 @@
 		<exclude name="WordPress.DB.PreparedSQL.NotPrepared"/>
 	</rule>
 
+	<rule ref="WordPress.Security.EscapeOutput">
+		<properties>
+			<property name="customAutoEscapedFunctions" type="array">
+				<element value="wp_interactivity_data_wp_context"/>
+			</property>
+		</properties>
+	</rule>
+
 	<rule ref="Generic.WhiteSpace.ScopeIndent">
 		<properties>
             <property name="indent" value="2" />

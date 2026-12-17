@@ -49,6 +49,7 @@ module.exports = [
 				'@wordpress/html-entities',
 				'@wordpress/i18n',
 				'@wordpress/icons',
+				'@wordpress/interactivity',
 				'@wordpress/notices',
 				'@wordpress/rich-text',
 				'@wordpress/wordcount',

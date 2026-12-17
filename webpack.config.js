@@ -5,10 +5,20 @@ const adminEntries = {
 	'admin/main/index': path.resolve(__dirname, 'src/admin/index.js'),
 };
 
-module.exports = {
-	...defaultConfig,
-	entry: async () => ({
-		...(await defaultConfig.entry()),
-		...adminEntries,
-	}),
+const extendConfig = config => {
+	if (config.name !== 'scripts') {
+		return config;
+	}
+
+	return {
+		...config,
+		entry: async () => ({
+			...(await config.entry()),
+			...adminEntries,
+		}),
+	};
 };
+
+module.exports = Array.isArray(defaultConfig)
+	? defaultConfig.map(extendConfig)
+	: extendConfig(defaultConfig);

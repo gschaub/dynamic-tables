@@ -35,7 +35,6 @@ $table = get_table( $table_id );
 if ( is_wp_error( $table ) ) {
 	error_log( 'The following error occured when rendering table: ' . implode( ', ', $table->get_error_messages() ) );
 } else {
-
 	$table = get_table_external_data( $table );
 	$table_header  = $table['header'];
 	$table_name    = $table_header['table_name'];
@@ -195,24 +194,75 @@ if ( is_wp_error( $table ) ) {
 		'table_columns'                => $table_columns,
 		'table_grid_tag_id'            => $table_grid_tag_id,
 		'table_labelledby'             => $table_labelledby,
+	);
+
+	foreach ( $table_cells as &$cell ) {
+		$cell_id = number_to_letter( $cell['column_id'] ) . $cell['row_id'];
+
+		$cell['cell_tag_id']  = get_table_cell_tag_id( $cell['table_id'], $cell_id );
+		$cell['rendered_html'] = wp_kses_post( $cell['content'] );
+	}
+	unset( $cell );
+
+	wp_interactivity_state(
+		'dtbk-tables',
+		array(
+			'tables' => [
+				$table_id => array(
+					'header'  => $table_header,
+					'columns' => $table_columns,
+					'rows'    => $table_rows,
+					'cells'   => $table_cells,
+				),
+			],
+		)
+	);
+
+	$context = array(
+		'tableId'      => $table_id,
+		'headerRows'   => $header_rows['rows'],
+		'bodyRows'     => $body_rows['rows'],
+		'test'         => true,
+		'buttonLabel'  => __( 'Test is on', 'dynamic-table-blocks' ),
+		'buttonLabels' => array(
+			'on'  => __( 'Test is on', 'dynamic-table-blocks' ),
+			'off' => __( 'Test is off', 'dynamic-table-blocks' ),
+		),
+		'filter'       => array(
+			'allowFiltering' => true,
+		),
+		'hideColumn'   => array(
+			'allowHiddenColumns' => true,
+		),
 	); ?>
 
 	<section <?php echo $block_wrapper; ?>>  <!-- Escaping WordPress defined variable breaks the page. -->
-		<div style="display:block";>
-			<?php if ( ! $hide_title ) { ?>
-			<<?php echo esc_attr( $title_tag_element ); ?> id="<?php echo esc_attr( $table_title_tag_id ); ?>"
-				class="dtbk-table-title"
-				style="--gridAlignment: <?php echo esc_attr( $grid_alignment ); ?>;">
-				<?php echo wp_kses_post( $table_name ); ?>
-			</<?php echo esc_attr( $title_tag_element ); ?>>
-			<?php }
+		<div
+			data-wp-interactive="dtbk-tables"
+			style="display:block";
+		>
+			<div <?php echo wp_interactivity_data_wp_context( $context ); ?>>
+				<button
+					data-wp-on--click="actions.toggleTest"
+					data-wp-text="context.buttonLabel"
+				>
+				</button>
 
-			if ( $render_mode === 'table' ) {
-				render_table_body($render_context);
-			} else {
-				render_list_body($render_mode, $list_item_style_type, $render_context);
-			}
-			?>
+				<?php if ( ! $hide_title ) { ?>
+				<<?php echo esc_attr( $title_tag_element ); ?> id="<?php echo esc_attr( $table_title_tag_id ); ?>"
+					class="dtbk-table-title"
+					style="--gridAlignment: <?php echo esc_attr( $grid_alignment ); ?>;">
+					<?php echo wp_kses_post( $table_name ); ?>
+				</<?php echo esc_attr( $title_tag_element ); ?>>
+				<?php }
+
+				if ( $render_mode === 'table' ) {
+					render_table_body($render_context);
+				} else {
+					render_list_body($render_mode, $list_item_style_type, $render_context);
+				}
+				?>
+			</div>
 		</div>
 	</section>
 	<?php

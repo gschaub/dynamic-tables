@@ -5,7 +5,7 @@ This document describes the repository-local development environment. It is deli
 ## Requirements
 
 - Git
-- Node.js 22, as declared in `.nvmrc`
+- The Node.js major version specified in `.nvmrc`
 - npm
 - PHP
 - Composer
@@ -22,7 +22,7 @@ Get-Content .nvmrc
 node --version
 ```
 
-Use the version in `.nvmrc` to match CI. If you use NVM, run `nvm use 22` to activate an existing Node 22 installation. If Node 22 is missing, run `nvm install 22` first.
+Use the Node.js major in `.nvmrc` for local development. GitHub Actions selects its own Node.js version for release builds. If you use NVM for Windows, find an installed version in the required major with `nvm list`, then activate it with `nvm use <version>`. If needed, install it first with `nvm install <version>`.
 
 Install the dependencies for this checkout.
 

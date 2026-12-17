@@ -4893,7 +4893,7 @@ export default function Edit(props) {
 													role="row"
 													aria-rowindex={Number(row_id)}
 													style={{
-														'--gridTemplateHeaderRows': gridHeaderRowStyle,
+														'--grid-template-header-rows': gridHeaderRowStyle,
 														'--startGridHeaderRowNbr': startGridHeaderRowNbrStyle,
 														'--endGridHeaderRowNbr': endGridHeaderRowNbrStyle,
 														'--headerBorderTopColor': headerBorderTopColor,
