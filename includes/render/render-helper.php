@@ -209,6 +209,160 @@ function get_table_header_attributes( $table_header ) {
 }
 
 /**
+ * Render the selectable column menu options.
+ *
+ * @param array  $columns      Table columns.
+ * @param string $table_tag_id Unique table element ID.
+ *
+ * @return void
+ */
+function render_interactive_column_menu( $columns, $table_tag_id ) {
+	$reorder_actions = array(
+		'move-to-top'    => array(
+			'label' => __( 'Move to top', 'dynamic-table-blocks' ),
+			'icon'  => '▲',
+		),
+		'move-up'        => array(
+			'label' => __( 'Move up', 'dynamic-table-blocks' ),
+			'icon'  => '▲',
+		),
+		'move-down'      => array(
+			'label' => __( 'Move down', 'dynamic-table-blocks' ),
+			'icon'  => '▼',
+		),
+		'move-to-bottom' => array(
+			'label' => __( 'Move to bottom', 'dynamic-table-blocks' ),
+			'icon'  => '▼',
+		),
+	);
+
+	$up_actions      = array( 'move-to-top', 'move-up' );
+	$down_actions    = array( 'move-down', 'move-to-bottom' );
+	$column_count    = count( $columns );
+	$column_position = 0;
+
+	foreach ( $columns as $column ) {
+		$column_id    = $column['column_id'] ?? '';
+		$column_label = $column['column_name'] ?? '';
+		$is_first     = 0 === $column_position;
+		$is_last      = ( $column_count - 1 ) === $column_position;
+
+		if ( trim( $column_label ) === '' ) {
+			$column_label = sprintf(
+				/* translators: %s: Column identifier. */
+				__( 'Column %s', 'dynamic-table-blocks' ),
+				$column_id
+			);
+		}
+
+		$column_menu_id = sprintf(
+			'%s-column-%s-options',
+			$table_tag_id,
+			sanitize_html_class( (string) $column_id )
+		);
+		$column_options_label = sprintf(
+			/* translators: %s: Column name. */
+			__( 'Options for %s', 'dynamic-table-blocks' ),
+			$column_label
+		);
+		?>
+		<li class="grid-control__column-menu-item">
+			<button
+				type="button"
+				class="grid-control__column-menu-button"
+				data-dtbk-column-id="<?php echo esc_attr( $column_id ); ?>"
+				popovertarget="<?php echo esc_attr( $column_menu_id ); ?>"
+			>
+				<span class="grid-control__column-menu-label">
+					<?php echo esc_html( $column_label ); ?>
+				</span>
+				<span class="grid-control__column-menu-more" aria-hidden="true">
+					&#x22ef;
+				</span>
+			</button>
+
+			<div
+				id="<?php echo esc_attr( $column_menu_id ); ?>"
+				class="grid-control__popover grid-control__column-submenu"
+				aria-label="<?php echo esc_attr( $column_options_label ); ?>"
+				popover
+			>
+				<button
+					type="button"
+					class="grid-control__popover-close grid-control__column-submenu-close"
+					aria-label="<?php echo esc_attr( sprintf(
+						/* translators: %s: Column name. */
+						__( 'Close options for %s', 'dynamic-table-blocks' ),
+						$column_label
+					) ); ?>"
+					popovertarget="<?php echo esc_attr( $column_menu_id ); ?>"
+					popovertargetaction="hide"
+				>
+					<span aria-hidden="true">&times;</span>
+				</button>
+				<ul class="grid-control__column-submenu-list">
+					<?php
+					foreach ( $reorder_actions as $action => $action_data ) {
+						$move_disabled = (
+							$is_first && in_array( $action, $up_actions, true )
+						) || (
+							$is_last && in_array( $action, $down_actions, true )
+						);
+						?>
+						<li>
+							<button
+								type="button"
+								class="grid-control__column-submenu-action"
+								data-dtbk-column-id="<?php echo esc_attr( $column_id ); ?>"
+								data-dtbk-column-action="<?php echo esc_attr( $action ); ?>"
+								<?php disabled( $move_disabled ); ?>
+							>
+								<span
+									class="grid-control__column-submenu-arrow grid-control__column-submenu-arrow--<?php echo esc_attr( $action ); ?>"
+									aria-hidden="true"
+								>
+									<?php echo esc_html( $action_data['icon'] ); ?>
+								</span>
+								<span class="grid-control__column-submenu-action-label">
+									<?php echo esc_html( $action_data['label'] ); ?>
+								</span>
+							</button>
+						</li>
+					<?php } ?>
+					<li class="grid-control__column-submenu-separator">
+						<label class="grid-control__column-submenu-checkbox">
+							<input
+								type="checkbox"
+								class="grid-control__column-submenu-checkbox-input"
+								data-dtbk-column-id="<?php echo esc_attr( $column_id ); ?>"
+								data-dtbk-column-action="hide"
+							/>
+							<span>
+								<?php esc_html_e( 'Hide column', 'dynamic-table-blocks' ); ?>
+							</span>
+						</label>
+					</li>
+					<li>
+						<label class="grid-control__column-submenu-checkbox">
+							<input
+								type="checkbox"
+								class="grid-control__column-submenu-checkbox-input"
+								data-dtbk-column-id="<?php echo esc_attr( $column_id ); ?>"
+								data-dtbk-column-action="sort"
+							/>
+							<span>
+								<?php esc_html_e( 'Sort column', 'dynamic-table-blocks' ); ?>
+							</span>
+						</label>
+					</li>
+				</ul>
+			</div>
+		</li>
+		<?php
+		++$column_position;
+	}
+}
+/**
  * Converts row attributes into css variables
  *
  * Retrieve table rows, provide default attribute values for missing attribibutes,

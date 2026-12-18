@@ -26,5 +26,5 @@
 		'wp-warning',
 		'wp-wordcount'
 	),
-	'version' => '1b996fbce69a33cedd00'
+	'version' => 'f832f8258f96ba761a7b'
 );

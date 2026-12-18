@@ -24,8 +24,84 @@ if ( ! defined( 'ABSPATH' ) ) {
 function render_table_body(array $render_context) {
 	extract( $render_context, EXTR_SKIP ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- Internal, explicitly constructed render context.
 
-	if ( version_compare( wp_get_wp_version(), '7.3', '>=' ) ) {
+	$filter_popover_id           = $table_grid_tag_id . '-filter-popover';
+	$view_preferences_popover_id = $table_grid_tag_id . '-viewpreferences-popover';
+
+	if ( version_compare( wp_get_wp_version(), '7.2', '>=' ) ) {
 	?>
+		<div class="grid-control__actions" role="group" aria-label="<?php esc_attr_e( 'Table controls', 'dynamic-table-blocks' ); ?>">
+			<button
+				type="button"
+				class="grid-control__action-button"
+				aria-label="<?php esc_attr_e( 'Filter results', 'dynamic-table-blocks' ); ?>"
+				title="<?php esc_attr_e( 'Filter results', 'dynamic-table-blocks' ); ?>"
+				popovertarget="<?php echo esc_attr( $filter_popover_id ); ?>"
+			>
+				<?php echo wp_get_icon( 'core-admin/funnel', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress core icon markup. ?>
+			</button>
+			<button
+				type="button"
+				class="grid-control__action-button"
+				aria-label="<?php esc_attr_e( 'View preferences', 'dynamic-table-blocks' ); ?>"
+				title="<?php esc_attr_e( 'View preferences', 'dynamic-table-blocks' ); ?>"
+				popovertarget="<?php echo esc_attr( $view_preferences_popover_id ); ?>"
+			>
+				<?php echo wp_get_icon( 'core-admin/layout', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress core icon markup. ?>
+			</button>
+		</div>
+
+		<div
+			id="<?php echo esc_attr( $filter_popover_id ); ?>"
+			class="grid-control__popover"
+			popover
+		>
+			Hello world
+		</div>
+
+		<div
+			id="<?php echo esc_attr( $view_preferences_popover_id ); ?>"
+			class="grid-control__popover grid-control__popover--menu"
+			popover
+		>
+			<div class="grid-control__column-preferences-header">
+				<div class="grid-control__column-preferences-heading">
+					<strong class="grid-control__column-preferences-title">
+						<?php esc_html_e( 'Column Preferences', 'dynamic-table-blocks' ); ?>
+					</strong>
+					<p class="grid-control__column-preferences-description">
+						<?php esc_html_e( 'Show/hide, sort and reorder', 'dynamic-table-blocks' ); ?>
+					</p>
+				</div>
+				<button
+					type="button"
+					class="grid-control__popover-close"
+					aria-label="<?php esc_attr_e( 'Close column preferences', 'dynamic-table-blocks' ); ?>"
+					popovertarget="<?php echo esc_attr( $view_preferences_popover_id ); ?>"
+					popovertargetaction="hide"
+				>
+					<span aria-hidden="true">&times;</span>
+				</button>
+			</div>
+
+			<ul
+				class="grid-control__column-menu"
+				aria-label="<?php esc_attr_e( 'Columns', 'dynamic-table-blocks' ); ?>"
+			>
+				<?php render_interactive_column_menu( $table_columns, $table_grid_tag_id ); ?>
+				<li class="grid-control__column-menu-item grid-control__column-menu-reset">
+					<button
+						type="button"
+						class="grid-control__column-menu-button"
+						data-dtbk-column-action="reset"
+					>
+						<span class="grid-control__column-menu-label">
+							<?php esc_html_e( 'Reset', 'dynamic-table-blocks' ); ?>
+						</span>
+					</button>
+				</li>
+			</ul>
+		</div>
+
 		<div class="grid-scroller"
 			style="--headerRowSticky: <?php echo esc_attr( $header_row_sticky_style ); ?>">
 			<div id="<?php echo esc_attr( $table_grid_tag_id ); ?>"
