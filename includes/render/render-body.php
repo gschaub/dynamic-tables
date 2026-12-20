@@ -87,12 +87,13 @@ function render_table_body(array $render_context) {
 				class="grid-control__column-menu"
 				aria-label="<?php esc_attr_e( 'Columns', 'dynamic-table-blocks' ); ?>"
 			>
-				<?php render_interactive_column_menu( $table_columns, $table_grid_tag_id ); ?>
+				<?php render_interactive_column_menu( $allow_sorting ); ?>
 				<li class="grid-control__column-menu-item grid-control__column-menu-reset">
 					<button
 						type="button"
 						class="grid-control__column-menu-button"
 						data-dtbk-column-action="reset"
+						data-wp-on--click="actions.resetColumnView"
 					>
 						<span class="grid-control__column-menu-label">
 							<?php esc_html_e( 'Reset', 'dynamic-table-blocks' ); ?>
@@ -108,16 +109,19 @@ function render_table_body(array $render_context) {
 				role="table"
 				aria-rowcount="<?php echo esc_attr( $rendered_row_count ); ?>"
 				aria-colcount="<?php echo esc_attr( $num_columns ); ?>"
+				data-wp-bind--aria-colcount="state.visibleColumnCount"
 				<?php if ( $table_labelledby ) { ?>
 					aria-labelledby="<?php echo esc_attr( $table_labelledby ); ?>"
 				<?php } else { ?>
 					aria-label="<?php echo esc_attr( $table_accessible_name ); ?>"
 				<?php } ?>
 				class="<?php echo esc_attr( $header_row_sticky_class ); ?>"
+				data-wp-style--grid-template-columns="state.visibleGridTemplateColumns"
+				data-wp-style----grid-num-columns="state.visibleColumnCount"
 				style="--gridTemplateColumns: <?php echo esc_attr( $grid_column_style ); ?>;
 					--horizontalScroll: <?php echo esc_attr( $horizontal_scroll_style ); ?>;
 					--headerRowSticky: <?php echo esc_attr( $header_row_sticky_style ); ?>;
-					--gridNumColumns: <?php echo esc_attr( $num_columns ); ?>;
++					--grid-num-columns: <?php echo esc_attr( $num_columns ); ?>;
 					--gridNumRows: <?php echo esc_attr( $num_rows ); ?>;
 					--gridAlignment: <?php echo esc_attr( $grid_alignment ); ?>">
 				<?php
@@ -239,7 +243,7 @@ function render_table_body(array $render_context) {
 				style="--gridTemplateColumns: <?php echo esc_attr( $grid_column_style ); ?>;
 					--horizontalScroll: <?php echo esc_attr( $horizontal_scroll_style ); ?>;
 					--headerRowSticky: <?php echo esc_attr( $header_row_sticky_style ); ?>;
-					--gridNumColumns: <?php echo esc_attr( $num_columns ); ?>;
++					--grid-num-columns: <?php echo esc_attr( $num_columns ); ?>;
 					--gridNumRows: <?php echo esc_attr( $num_rows ); ?>;
 					--gridAlignment: <?php echo esc_attr( $grid_alignment ); ?>">
 

@@ -2,11 +2,178 @@ import * as interactivity from '@wordpress/interactivity';
 
 const { store, getContext } = interactivity;
 
+const getColumnRef = column => String(column?.column_ref ?? column?.column_id ?? '');
+
+const textCollator = new Intl.Collator(undefined, {
+	numeric: true,
+	sensitivity: 'base',
+});
+
+const compareSortValues = (firstValue, secondValue, dataType, direction) => {
+	const firstIsEmpty =
+		firstValue === null || firstValue === undefined || String(firstValue).trim() === '';
+	const secondIsEmpty =
+		secondValue === null || secondValue === undefined || String(secondValue).trim() === '';
+
+	if (firstIsEmpty || secondIsEmpty) {
+		if (firstIsEmpty && secondIsEmpty) {
+			return 0;
+		}
+
+		return firstIsEmpty ? 1 : -1;
+	}
+
+	let comparison;
+
+	switch (dataType) {
+		case 'number':
+		case 'date-time':
+			comparison = Number(firstValue) - Number(secondValue);
+			break;
+		case 'checkbox':
+			comparison = Number(Boolean(firstValue)) - Number(Boolean(secondValue));
+			break;
+		default:
+			comparison = textCollator.compare(String(firstValue), String(secondValue));
+			break;
+	}
+
+	if (comparison === 0) {
+		return 0;
+	}
+
+	return direction === 'descending' ? -comparison : comparison;
+};
+
+const toggleCurrentColumnSort = direction => {
+	const { column, columnView } = getContext();
+
+	if (!column || !columnView) {
+		return;
+	}
+
+	const currentColumnRef = getColumnRef(column);
+	const hiddenColumnRefs = new Set((columnView.hiddenColumnRefs ?? []).map(String));
+
+	if (hiddenColumnRefs.has(currentColumnRef)) {
+		return;
+	}
+
+	const currentSort = columnView.sort ?? {};
+	const isCurrentSort =
+		String(currentSort.columnRef ?? '') === currentColumnRef &&
+		currentSort.direction === direction;
+
+	columnView.sort = isCurrentSort
+		? {
+				columnRef: null,
+				direction: null,
+			}
+		: {
+				columnRef: currentColumnRef,
+				direction,
+			};
+};
+
+const moveCurrentColumn = (columns, targetPosition) => {
+	const { column, columnView } = getContext();
+
+	if (!column || !columnView) {
+		return;
+	}
+
+	const currentColumnRef = getColumnRef(column);
+	const order = columns.map(getColumnRef);
+	const currentPosition = order.indexOf(currentColumnRef);
+
+	if (currentPosition < 0 || order.length < 2) {
+		return;
+	}
+
+	const boundedTargetPosition = Math.max(0, Math.min(targetPosition, order.length - 1));
+
+	if (boundedTargetPosition === currentPosition) {
+		return;
+	}
+
+	order.splice(currentPosition, 1);
+	order.splice(boundedTargetPosition, 0, currentColumnRef);
+	columnView.order = order;
+};
+
 const { state } = store('dtbk-tables', {
 	state: {
 		get currentTable() {
 			const { tableId } = getContext();
 			return state.tables?.[tableId];
+		},
+		get orderedColumns() {
+			const { columnView } = getContext();
+			const columns = state.currentTable?.columns ?? [];
+			const columnsByRef = new Map(columns.map(column => [getColumnRef(column), column]));
+			const usedColumnRefs = new Set();
+			const orderedColumns = [];
+
+			(columnView?.order ?? []).forEach(columnRef => {
+				const normalizedColumnRef = String(columnRef);
+				const column = columnsByRef.get(normalizedColumnRef);
+
+				if (column && !usedColumnRefs.has(normalizedColumnRef)) {
+					orderedColumns.push(column);
+					usedColumnRefs.add(normalizedColumnRef);
+				}
+			});
+
+			columns.forEach(column => {
+				const columnRef = getColumnRef(column);
+
+				if (!usedColumnRefs.has(columnRef)) {
+					orderedColumns.push(column);
+					usedColumnRefs.add(columnRef);
+				}
+			});
+
+			return orderedColumns;
+		},
+		get visibleColumns() {
+			const { columnView } = getContext();
+			const hiddenColumnRefs = new Set((columnView?.hiddenColumnRefs ?? []).map(String));
+
+			return state.orderedColumns.filter(column => !hiddenColumnRefs.has(getColumnRef(column)));
+		},
+		get visibleGridTemplateColumns() {
+			const gridTracks = state.visibleColumns.map(column => column.view?.grid_track ?? 'auto');
+
+			return gridTracks.join(' ') || 'none';
+		},
+		get visibleColumnCount() {
+			return String(state.visibleColumns.length);
+		},
+		get isCurrentColumnSortedAscending() {
+			const { column, columnView } = getContext();
+
+			return (
+				!state.isCurrentColumnHidden &&
+				String(columnView?.sort?.columnRef ?? '') === getColumnRef(column) &&
+				columnView?.sort?.direction === 'ascending'
+			);
+		},
+		get isCurrentColumnSortedDescending() {
+			const { column, columnView } = getContext();
+
+			return (
+				!state.isCurrentColumnHidden &&
+				String(columnView?.sort?.columnRef ?? '') === getColumnRef(column) &&
+				columnView?.sort?.direction === 'descending'
+			);
+		},
+		get isCurrentColumnHidden() {
+			const { column, columnView } = getContext();
+			const currentColumnRef = getColumnRef(column);
+
+			return (columnView?.hiddenColumnRefs ?? []).some(
+				columnRef => String(columnRef) === currentColumnRef
+			);
 		},
 		get headerRows() {
 			return state.currentTable?.rows?.filter(row => row.attributes?.isHeader === true) ?? [];
@@ -20,7 +187,31 @@ const { state } = store('dtbk-tables', {
 				return [];
 			}
 
-			return state.currentTable?.cells?.filter(cell => cell.row_id === row.row_id) ?? [];
+			const rowCellsByColumnId = new Map(
+				(state.currentTable?.cells ?? [])
+					.filter(cell => cell.row_id === row.row_id)
+					.map(cell => [String(cell.column_id), cell])
+			);
+
+			return state.visibleColumns
+				.map(column => rowCellsByColumnId.get(String(column.column_id)))
+				.filter(Boolean);
+		},
+		get currentColumnPosition() {
+			const { column } = getContext();
+			const currentColumnRef = getColumnRef(column);
+
+			return state.orderedColumns.findIndex(
+				orderedColumn => getColumnRef(orderedColumn) === currentColumnRef
+			);
+		},
+		get canMoveColumnUp() {
+			return state.currentColumnPosition > 0;
+		},
+		get canMoveColumnDown() {
+			const position = state.currentColumnPosition;
+
+			return position >= 0 && position < state.orderedColumns.length - 1;
 		},
 		get cellHtml() {
 			const { cell } = getContext();
@@ -57,8 +248,114 @@ const { state } = store('dtbk-tables', {
 			return renderedRowNumber > 1 && (renderedRowNumber + bandedRowOffset) % 2 === 0;
 		},
 		get visibleBodyRows() {
-			// Apply the current filtering and sorting here.
-			return state.currentTable?.rows?.filter(row => row.attributes?.isHeader !== true) ?? [];
+			const { columnView } = getContext();
+			const bodyRows =
+				state.currentTable?.rows?.filter(row => row.attributes?.isHeader !== true) ?? [];
+			const sort = columnView?.sort;
+
+		if (
+				!sort?.columnRef ||
+				!['ascending', 'descending'].includes(sort.direction)
+			) {
+				return bodyRows;
+			}
+
+			const sortColumn = state.visibleColumns.find(
+				column => getColumnRef(column) === String(sort.columnRef)
+			);
+
+			if (!sortColumn) {
+				return bodyRows;
+			}
+
+			const cellsByRowId = new Map(
+				(state.currentTable?.cells ?? [])
+					.filter(cell => String(cell.column_id) === String(sortColumn.column_id))
+					.map(cell => [String(cell.row_id), cell])
+			);
+			const dataType = sortColumn.attributes?.columnDataType?.type ?? 'general';
+
+			return bodyRows
+				.map((row, originalPosition) => ({
+					originalPosition,
+					row,
+					sortValue: cellsByRowId.get(String(row.row_id))?.sort_value ?? null,
+				}))
+				.sort((first, second) => {
+					const comparison = compareSortValues(
+						first.sortValue,
+						second.sortValue,
+						dataType,
+						sort.direction
+					);
+
+					return comparison || first.originalPosition - second.originalPosition;
+				})
+				.map(({ row }) => row);
+		},
+	},
+	actions: {
+		moveColumnToTop() {
+			moveCurrentColumn(state.orderedColumns, 0);
+		},
+		moveColumnUp() {
+			moveCurrentColumn(state.orderedColumns, state.currentColumnPosition - 1);
+		},
+		moveColumnDown() {
+			moveCurrentColumn(state.orderedColumns, state.currentColumnPosition + 1);
+		},
+		moveColumnToBottom() {
+			moveCurrentColumn(state.orderedColumns, state.orderedColumns.length - 1);
+		},
+		toggleColumnHidden(event) {
+			const { column, columnView } = getContext();
+
+			if (!column || !columnView) {
+				return;
+			}
+
+			const currentColumnRef = getColumnRef(column);
+			const hiddenColumnRefs = new Set((columnView.hiddenColumnRefs ?? []).map(String));
+
+			if (event.currentTarget.checked) {
+				hiddenColumnRefs.add(currentColumnRef);
+			} else {
+				hiddenColumnRefs.delete(currentColumnRef);
+			}
+
+			if (
+				event.currentTarget.checked &&
+				String(columnView.sort?.columnRef ?? '') === currentColumnRef
+			) {
+				columnView.sort = {
+					columnRef: null,
+					direction: null,
+				};
+			}
+
+			columnView.hiddenColumnRefs = state.orderedColumns
+				.map(getColumnRef)
+				.filter(columnRef => hiddenColumnRefs.has(columnRef));
+		},
+		toggleSortAscending() {
+			toggleCurrentColumnSort('ascending');
+		},
+		toggleSortDescending() {
+			toggleCurrentColumnSort('descending');
+		},
+		resetColumnView() {
+			const { columnView } = getContext();
+
+			if (!columnView) {
+				return;
+			}
+
+			columnView.order = (state.currentTable?.columns ?? []).map(getColumnRef);
+			columnView.hiddenColumnRefs = [];
+			columnView.sort = {
+				columnRef: null,
+				direction: null,
+			};
 		},
 	},
 });

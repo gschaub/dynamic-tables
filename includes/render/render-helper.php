@@ -209,45 +209,25 @@ function get_table_header_attributes( $table_header ) {
 }
 
 /**
- * Render the selectable column menu options.
+ * Add front-end view metadata to table columns.
+ *
+ * The stable column reference identifies a column while its position changes.
+ * The persisted column ID remains the source coordinate used to find cells.
  *
  * @param array  $columns      Table columns.
  * @param string $table_tag_id Unique table element ID.
  *
- * @return void
+ * @return array Columns prepared for the Interactivity API.
  */
-function render_interactive_column_menu( $columns, $table_tag_id ) {
-	$reorder_actions = array(
-		'move-to-top'    => array(
-			'label' => __( 'Move to top', 'dynamic-table-blocks' ),
-			'icon'  => '▲',
-		),
-		'move-up'        => array(
-			'label' => __( 'Move up', 'dynamic-table-blocks' ),
-			'icon'  => '▲',
-		),
-		'move-down'      => array(
-			'label' => __( 'Move down', 'dynamic-table-blocks' ),
-			'icon'  => '▼',
-		),
-		'move-to-bottom' => array(
-			'label' => __( 'Move to bottom', 'dynamic-table-blocks' ),
-			'icon'  => '▼',
-		),
-	);
-
-	$up_actions      = array( 'move-to-top', 'move-up' );
-	$down_actions    = array( 'move-down', 'move-to-bottom' );
-	$column_count    = count( $columns );
-	$column_position = 0;
+function prepare_interactive_columns( $columns, $table_tag_id ) {
+	$interactive_columns = array();
 
 	foreach ( $columns as $column ) {
 		$column_id    = $column['column_id'] ?? '';
+		$column_ref   = (string) ( $column['column_ref'] ?? $column_id );
 		$column_label = $column['column_name'] ?? '';
-		$is_first     = 0 === $column_position;
-		$is_last      = ( $column_count - 1 ) === $column_position;
 
-		if ( trim( $column_label ) === '' ) {
+		if ( '' === trim( (string) $column_label ) ) {
 			$column_label = sprintf(
 				/* translators: %s: Column identifier. */
 				__( 'Column %s', 'dynamic-table-blocks' ),
@@ -258,44 +238,294 @@ function render_interactive_column_menu( $columns, $table_tag_id ) {
 		$column_menu_id = sprintf(
 			'%s-column-%s-options',
 			$table_tag_id,
-			sanitize_html_class( (string) $column_id )
+			sanitize_html_class( $column_ref )
 		);
-		$column_options_label = sprintf(
-			/* translators: %s: Column name. */
-			__( 'Options for %s', 'dynamic-table-blocks' ),
-			$column_label
+
+		$column['column_ref'] = $column_ref;
+		$column['view']       = array(
+			'label'         => $column_label,
+			'menu_id'       => $column_menu_id,
+			'grid_track'    => trim( process_columns( array( $column ) ) ),
+			'options_label' => sprintf(
+				/* translators: %s: Column name. */
+				__( 'Options for %s', 'dynamic-table-blocks' ),
+				$column_label
+			),
+			'close_label'   => sprintf(
+				/* translators: %s: Column name. */
+				__( 'Close options for %s', 'dynamic-table-blocks' ),
+				$column_label
+			),
 		);
-		?>
+
+		$interactive_columns[] = $column;
+	}
+
+	return $interactive_columns;
+}
+
+/**
+ * Return columns in the current per-instance view order.
+ *
+ * Columns missing from the stored order are appended so newly introduced
+ * columns remain visible.
+ *
+ * @return array Ordered columns.
+ */
+function get_interactive_ordered_columns() {
+	$state       = wp_interactivity_state( 'dtbk-tables' );
+	$context     = wp_interactivity_get_context( 'dtbk-tables' );
+	$table_id    = $context['tableId'] ?? 0;
+	$column_view = $context['columnView'] ?? array();
+	$order       = is_array( $column_view['order'] ?? null )
+		? $column_view['order']
+		: array();
+	$columns     = $state['tables'][ $table_id ]['columns'] ?? array();
+	$columns_by_ref = array();
+	$ordered_columns = array();
+	$used_refs        = array();
+
+	foreach ( $columns as $column ) {
+		$column_ref                    = (string) ( $column['column_ref'] ?? $column['column_id'] ?? '' );
+		$columns_by_ref[ $column_ref ] = $column;
+	}
+
+	foreach ( $order as $column_ref ) {
+		$column_ref = (string) $column_ref;
+
+		if ( isset( $columns_by_ref[ $column_ref ] ) && ! isset( $used_refs[ $column_ref ] ) ) {
+			$ordered_columns[]       = $columns_by_ref[ $column_ref ];
+			$used_refs[ $column_ref ] = true;
+		}
+	}
+
+	foreach ( $columns as $column ) {
+		$column_ref = (string) ( $column['column_ref'] ?? $column['column_id'] ?? '' );
+
+		if ( ! isset( $used_refs[ $column_ref ] ) ) {
+			$ordered_columns[]       = $column;
+			$used_refs[ $column_ref ] = true;
+		}
+	}
+
+	return $ordered_columns;
+}
+
+/**
+ * Return the stable references of columns hidden in the current view.
+ *
+ * @return array Hidden column references.
+ */
+function get_interactive_hidden_column_refs() {
+	$context            = wp_interactivity_get_context( 'dtbk-tables' );
+	$hidden_column_refs = $context['columnView']['hiddenColumnRefs'] ?? array();
+
+	if ( ! is_array( $hidden_column_refs ) ) {
+		return array();
+	}
+
+	return array_values(
+		array_unique(
+			array_map( 'strval', $hidden_column_refs )
+		)
+	);
+}
+
+/**
+ * Return ordered columns that are visible in the current view.
+ *
+ * @return array Visible columns.
+ */
+function get_interactive_visible_columns() {
+	$hidden_column_refs = array_fill_keys(
+		get_interactive_hidden_column_refs(),
+		true
+	);
+
+	return array_values(
+		array_filter(
+			get_interactive_ordered_columns(),
+			static function ( $column ) use ( $hidden_column_refs ) {
+				$column_ref = (string) ( $column['column_ref'] ?? $column['column_id'] ?? '' );
+
+				return ! isset( $hidden_column_refs[ $column_ref ] );
+			}
+		)
+	);
+}
+
+/**
+ * Determine whether the current menu column is hidden.
+ *
+ * @return bool Whether the current column is hidden.
+ */
+function is_interactive_current_column_hidden() {
+	$context            = wp_interactivity_get_context( 'dtbk-tables' );
+	$current_column_ref = (string) ( $context['column']['column_ref'] ?? '' );
+
+	return in_array(
+		$current_column_ref,
+		get_interactive_hidden_column_refs(),
+		true
+	);
+}
+
+/**
+ * Return the current column's active sort direction.
+ *
+ * Hidden columns cannot be sorted.
+ *
+ * @return string|null Ascending, descending, or null when unsorted.
+ */
+function get_interactive_current_column_sort_direction() {
+	if ( is_interactive_current_column_hidden() ) {
+		return null;
+	}
+
+	$context            = wp_interactivity_get_context( 'dtbk-tables' );
+	$current_column_ref = (string) ( $context['column']['column_ref'] ?? '' );
+	$sort               = $context['columnView']['sort'] ?? array();
+	$sort_column_ref    = (string) ( $sort['columnRef'] ?? '' );
+	$sort_direction     = $sort['direction'] ?? null;
+
+	if ( $current_column_ref !== $sort_column_ref ) {
+		return null;
+	}
+
+	if ( ! in_array( $sort_direction, array( 'ascending', 'descending' ), true ) ) {
+		return null;
+	}
+
+	return $sort_direction;
+}
+
+/**
+ * Return the current column's position in the interactive column order.
+ *
+ * @return int Zero-based column position, or -1 when no column is in scope.
+ */
+function get_interactive_current_column_position() {
+	$context            = wp_interactivity_get_context();
+	$current_column_ref = (string) ( $context['column']['column_ref'] ?? '' );
+
+	foreach ( get_interactive_ordered_columns() as $position => $column ) {
+		$column_ref = (string) ( $column['column_ref'] ?? $column['column_id'] ?? '' );
+
+		if ( $column_ref === $current_column_ref ) {
+			return $position;
+		}
+	}
+
+	return -1;
+}
+
+/**
+ * Render the selectable column menu options.
+ *
+ * @param bool $allow_sorting Whether front-end sorting is enabled.
+ *
+ * @return void
+ */
+function render_interactive_column_menu( $allow_sorting ) {
+	$reorder_actions = array(
+		'move-to-top'    => array(
+			'label'   => __( 'Move to top', 'dynamic-table-blocks' ),
+			'icon'    => '▲',
+			'handler' => 'actions.moveColumnToTop',
+			'enabled' => 'state.canMoveColumnUp',
+		),
+		'move-up'        => array(
+			'label'   => __( 'Move up', 'dynamic-table-blocks' ),
+			'icon'    => '▲',
+			'handler' => 'actions.moveColumnUp',
+			'enabled' => 'state.canMoveColumnUp',
+		),
+		'move-down'      => array(
+			'label'   => __( 'Move down', 'dynamic-table-blocks' ),
+			'icon'    => '▼',
+			'handler' => 'actions.moveColumnDown',
+			'enabled' => 'state.canMoveColumnDown',
+		),
+		'move-to-bottom' => array(
+			'label'   => __( 'Move to bottom', 'dynamic-table-blocks' ),
+			'icon'    => '▼',
+			'handler' => 'actions.moveColumnToBottom',
+			'enabled' => 'state.canMoveColumnDown',
+		),
+	);
+
+	?>
+	<template
+		data-wp-each--column="state.orderedColumns"
+		data-wp-each-key="context.column.column_ref"
+	>
 		<li class="grid-control__column-menu-item">
 			<button
 				type="button"
 				class="grid-control__column-menu-button"
-				data-dtbk-column-id="<?php echo esc_attr( $column_id ); ?>"
-				popovertarget="<?php echo esc_attr( $column_menu_id ); ?>"
+				data-wp-bind--data-dtbk-column-ref="context.column.column_ref"
+				data-wp-bind--popovertarget="context.column.view.menu_id"
 			>
-				<span class="grid-control__column-menu-label">
-					<?php echo esc_html( $column_label ); ?>
-				</span>
-				<span class="grid-control__column-menu-more" aria-hidden="true">
-					&#x22ef;
+				<span
+					class="grid-control__column-menu-label"
+					data-wp-text="context.column.view.label"
+				></span>
+				<span class="grid-control__column-menu-controls">
+					<span
+						class="grid-control__column-menu-status"
+						aria-hidden="true"
+						data-wp-bind--hidden="!state.isCurrentColumnHidden"
+					>
+						<svg
+							class="grid-control__column-menu-status-icon"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							focusable="false"
+						>
+							<path d="M8 21L10.6587 15.1842M13.1523 9.72929L13.8553 8.19144L16 3.5M20.0645 13C19.2118 11.2841 17.8276 9.87898 16.1272 9M3.93555 13C5.40825 10.0366 8.46631 8 12 8C12.636 8 13.2566 8.06597 13.8553 8.19144M13.1523 9.72929C12.7975 9.58156 12.4083 9.5 12 9.5C10.3431 9.5 9 10.8431 9 12.5C9 13.6747 9.67519 14.6917 10.6587 15.1842M13.1523 9.72929L10.6587 15.1842M13.1755 15.261C14.2481 14.8037 15 13.7397 15 12.5C15 12.1819 14.9505 11.8753 14.8587 11.5876" />
+							<path
+								d="M12 9.5C10.3431 9.5 9 10.8431 9 12.5C9 13.6747 9.67519 14.6917 10.6587 15.1842L13.1523 9.72929C12.7975 9.58156 12.4083 9.5 12 9.5Z"
+								fill="currentColor"
+							/>
+						</svg>
+					</span>
+					<span
+						class="grid-control__column-menu-status grid-control__column-menu-status--sort"
+						aria-hidden="true"
+						data-wp-bind--hidden="!state.isCurrentColumnSortedAscending"
+					>
+						<span class="grid-control__column-menu-sort-indicator">
+							&#9650;
+						</span>
+					</span>
+					<span
+						class="grid-control__column-menu-status grid-control__column-menu-status--sort"
+						aria-hidden="true"
+						data-wp-bind--hidden="!state.isCurrentColumnSortedDescending"
+					>
+						<span class="grid-control__column-menu-sort-indicator">
+							&#9660;
+						</span>
+					</span>
+					<span class="grid-control__column-menu-more" aria-hidden="true">
+						&#x22ef;
+					</span>
 				</span>
 			</button>
 
 			<div
-				id="<?php echo esc_attr( $column_menu_id ); ?>"
 				class="grid-control__popover grid-control__column-submenu"
-				aria-label="<?php echo esc_attr( $column_options_label ); ?>"
+				data-wp-bind--id="context.column.view.menu_id"
+				data-wp-bind--aria-label="context.column.view.options_label"
 				popover
 			>
 				<button
 					type="button"
 					class="grid-control__popover-close grid-control__column-submenu-close"
-					aria-label="<?php echo esc_attr( sprintf(
-						/* translators: %s: Column name. */
-						__( 'Close options for %s', 'dynamic-table-blocks' ),
-						$column_label
-					) ); ?>"
-					popovertarget="<?php echo esc_attr( $column_menu_id ); ?>"
+					data-wp-bind--aria-label="context.column.view.close_label"
+					data-wp-bind--popovertarget="context.column.view.menu_id"
 					popovertargetaction="hide"
 				>
 					<span aria-hidden="true">&times;</span>
@@ -303,19 +533,15 @@ function render_interactive_column_menu( $columns, $table_tag_id ) {
 				<ul class="grid-control__column-submenu-list">
 					<?php
 					foreach ( $reorder_actions as $action => $action_data ) {
-						$move_disabled = (
-							$is_first && in_array( $action, $up_actions, true )
-						) || (
-							$is_last && in_array( $action, $down_actions, true )
-						);
 						?>
 						<li>
 							<button
 								type="button"
 								class="grid-control__column-submenu-action"
-								data-dtbk-column-id="<?php echo esc_attr( $column_id ); ?>"
 								data-dtbk-column-action="<?php echo esc_attr( $action ); ?>"
-								<?php disabled( $move_disabled ); ?>
+								data-wp-bind--data-dtbk-column-ref="context.column.column_ref"
+								data-wp-on--click="<?php echo esc_attr( $action_data['handler'] ); ?>"
+								data-wp-bind--disabled="<?php echo esc_attr( '!' . $action_data['enabled'] ); ?>"
 							>
 								<span
 									class="grid-control__column-submenu-arrow grid-control__column-submenu-arrow--<?php echo esc_attr( $action ); ?>"
@@ -334,33 +560,59 @@ function render_interactive_column_menu( $columns, $table_tag_id ) {
 							<input
 								type="checkbox"
 								class="grid-control__column-submenu-checkbox-input"
-								data-dtbk-column-id="<?php echo esc_attr( $column_id ); ?>"
 								data-dtbk-column-action="hide"
+								data-wp-bind--data-dtbk-column-ref="context.column.column_ref"
+								data-wp-bind--value="context.column.column_ref"
+								data-wp-bind--checked="state.isCurrentColumnHidden"
+								data-wp-on--change="actions.toggleColumnHidden"
 							/>
 							<span>
 								<?php esc_html_e( 'Hide column', 'dynamic-table-blocks' ); ?>
 							</span>
 						</label>
 					</li>
-					<li>
-						<label class="grid-control__column-submenu-checkbox">
-							<input
-								type="checkbox"
-								class="grid-control__column-submenu-checkbox-input"
-								data-dtbk-column-id="<?php echo esc_attr( $column_id ); ?>"
-								data-dtbk-column-action="sort"
-							/>
-							<span>
-								<?php esc_html_e( 'Sort column', 'dynamic-table-blocks' ); ?>
-							</span>
-						</label>
-					</li>
+					<?php if ( $allow_sorting ) { ?>
+						<li>
+							<div class="grid-control__column-submenu-sort">
+								<span class="grid-control__column-submenu-sort-label">
+									<?php esc_html_e( 'Sort order', 'dynamic-table-blocks' ); ?>
+								</span>
+								<span
+									class="grid-control__column-submenu-sort-buttons"
+									role="group"
+									aria-label="<?php esc_attr_e( 'Sort order', 'dynamic-table-blocks' ); ?>"
+								>
+									<button
+										type="button"
+										class="grid-control__column-submenu-sort-button"
+										aria-label="<?php esc_attr_e( 'Sort ascending', 'dynamic-table-blocks' ); ?>"
+										title="<?php esc_attr_e( 'Sort ascending', 'dynamic-table-blocks' ); ?>"
+										data-wp-bind--aria-pressed="state.isCurrentColumnSortedAscending"
+										data-wp-bind--disabled="state.isCurrentColumnHidden"
+										data-wp-on--click="actions.toggleSortAscending"
+									>
+										<span aria-hidden="true">&#9650;</span>
+									</button>
+									<button
+										type="button"
+										class="grid-control__column-submenu-sort-button"
+										aria-label="<?php esc_attr_e( 'Sort descending', 'dynamic-table-blocks' ); ?>"
+										title="<?php esc_attr_e( 'Sort descending', 'dynamic-table-blocks' ); ?>"
+										data-wp-bind--aria-pressed="state.isCurrentColumnSortedDescending"
+										data-wp-bind--disabled="state.isCurrentColumnHidden"
+										data-wp-on--click="actions.toggleSortDescending"
+									>
+										<span aria-hidden="true">&#9660;</span>
+									</button>
+								</span>
+							</div>
+						</li>
+					<?php } ?>
 				</ul>
 			</div>
 		</li>
-		<?php
-		++$column_position;
-	}
+	</template>
+	<?php
 }
 /**
  * Converts row attributes into css variables
@@ -582,6 +834,58 @@ function process_cells( $table_cells, $row_id, $table_columns ) {
 		array_push( $return_cells, $grid_cell );
 	}
 	return $return_cells;
+}
+
+/**
+ * Return a normalized value used for front-end sorting.
+ *
+ * @param array  $cell          Processed table cell.
+ * @param string $rendered_html Rendered cell HTML.
+ *
+ * @return bool|float|int|string|null Normalized sort value.
+ */
+function get_table_cell_sort_value( $cell, $rendered_html ) {
+	$data_type = $cell['data_type']['type'] ?? 'general';
+	$content   = $cell['content'] ?? '';
+
+	switch ( $data_type ) {
+		case 'number':
+			$number_value = trim( (string) $content );
+
+			return '' !== $number_value && is_numeric( $number_value )
+				? (float) $number_value
+				: null;
+
+		case 'date-time':
+			$date_value = $cell['attributes']['value']['indexText'] ?? '';
+
+			if ( '' === trim( (string) $date_value ) ) {
+				return null;
+			}
+
+			$timestamp = strtotime( $date_value );
+
+			return false === $timestamp ? null : $timestamp;
+
+		case 'checkbox':
+			if ( is_empty_checkbox_value( $content ) ) {
+				return null;
+			}
+
+			$format_options = $cell['data_type']['settings']['formatOptions'] ?? array();
+
+			return get_checkbox_checked_state( $content, $format_options );
+
+		default:
+			$plain_text = html_entity_decode(
+				wp_strip_all_tags( $rendered_html, true ),
+				ENT_QUOTES | ENT_HTML5,
+				'UTF-8'
+			);
+			$plain_text = preg_replace( '/\s+/u', ' ', trim( $plain_text ) );
+
+			return '' === $plain_text ? null : $plain_text;
+	}
 }
 
 /**

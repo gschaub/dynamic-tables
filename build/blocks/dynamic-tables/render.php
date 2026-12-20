@@ -85,6 +85,13 @@ if ( is_wp_error( $table ) ) {
 	$grid_show_inner_lines = $show_grid_lines ? 'solid' : 'hidden';
 	$grid_inner_line_width = $show_grid_lines ? strval( $grid_line_width ) . 'px' : '0px';
 	$table_grid_tag_id     = get_table_grid_tag_id( $table_id );
+	$interactive_columns   = prepare_interactive_columns( $table_columns, $table_grid_tag_id );
+	$initial_column_order  = array_map(
+		static function ( $column ) {
+			return $column['column_ref'];
+		},
+		$interactive_columns
+	);
 	$table_title_tag_id    = get_table_title_tag_id( $table_id );
 	$table_title_text      = trim( wp_strip_all_tags( $table_name, true ) );
 	$table_accessible_name = $table_title_text !== '' ? $table_title_text : __( 'Dynamic table', 'dynamic-table-blocks' );
@@ -147,6 +154,7 @@ if ( is_wp_error( $table ) ) {
 	$body_border_left_width = get_border_style( $body_border, 'left', 'width', $body_border_style_type );
 
 	$render_context = array(
+		'allow_sorting'                => $allow_sorting,
 		'banded_rows'                  => $banded_rows,
 		'body_alignment'               => $body_alignment,
 		'body_border_bottom_color'     => $body_border_bottom_color,
@@ -204,11 +212,17 @@ if ( is_wp_error( $table ) ) {
 			$row_cells = process_cells( $table_cells, $row['row_id'], $table_columns );
 
 			foreach ( $row_cells as $row_cell ) {
-				$row_cell['rendered_html'] = get_rendered_table_cell_html(
+				$rendered_html = get_rendered_table_cell_html(
 					$row_cell,
 					$is_header,
 					$grid_show_inner_lines,
 					$grid_inner_line_width
+				);
+
+				$row_cell['rendered_html'] = $rendered_html;
+				$row_cell['sort_value']    = get_table_cell_sort_value(
+					$row_cell,
+					$rendered_html
 				);
 
 				$rendered_table_cells[] = $row_cell;
@@ -222,24 +236,78 @@ if ( is_wp_error( $table ) ) {
 
 	}
 
-	wp_interactivity_state(
-		'dtbk-tables',
-		array(
-			'tables' => [
-				$table_id => array(
-					'header'  => $table_header,
-					'columns' => $table_columns,
-					'rows'    => $table_rows,
-					'cells'   => $table_cells,
-				),
-			],
-		)
+	$interactivity_state = array(
+		'tables' => array(
+			$table_id => array(
+				'header'  => $table_header,
+				'columns' => $interactive_columns,
+				'rows'    => $table_rows,
+				'cells'   => $table_cells,
+			),
+		),
 	);
+
+	if ( version_compare( wp_get_wp_version(), '7.2', '>=' ) ) {
+		$interactivity_state['orderedColumns'] = static function () {
+			return get_interactive_ordered_columns();
+		};
+
+		$interactivity_state['visibleColumns'] = static function () {
+			return get_interactive_visible_columns();
+		};
+
+		$interactivity_state['visibleGridTemplateColumns'] = static function () {
+			$grid_tracks = array_map(
+				static function ( $column ) {
+					return $column['view']['grid_track'] ?? 'auto';
+				},
+				get_interactive_visible_columns()
+			);
+
+			return count( $grid_tracks ) > 0 ? implode( ' ', $grid_tracks ) : 'none';
+		};
+
+		$interactivity_state['visibleColumnCount'] = static function () {
+			return (string) count( get_interactive_visible_columns() );
+		};
+
+		$interactivity_state['isCurrentColumnHidden'] = static function () {
+			return is_interactive_current_column_hidden();
+		};
+
+		$interactivity_state['canMoveColumnUp'] = static function () {
+			return get_interactive_current_column_position() > 0;
+		};
+
+		$interactivity_state['isCurrentColumnSortedAscending'] = static function () {
+			return 'ascending' === get_interactive_current_column_sort_direction();
+		};
+
+		$interactivity_state['isCurrentColumnSortedDescending'] = static function () {
+			return 'descending' === get_interactive_current_column_sort_direction();
+		};
+
+		$interactivity_state['canMoveColumnDown'] = static function () {
+			$position = get_interactive_current_column_position();
+
+			return $position >= 0 && $position < count( get_interactive_ordered_columns() ) - 1;
+		};
+	}
+
+	wp_interactivity_state( 'dtbk-tables', $interactivity_state );
 
 	$context = array(
 		'tableId'    => $table_id,
 		'headerRows' => $header_rows['rows'],
 		'bodyRows'   => $body_rows['rows'],
+		'columnView' => array(
+			'order'            => $initial_column_order,
+			'hiddenColumnRefs' => array(),
+			'sort'             => array(
+				'columnRef' => null,
+				'direction' => null,
+			),
+		),
 		'filter'     => array(
 			'allowFiltering' => true,
 		),
