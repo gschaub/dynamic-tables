@@ -40,10 +40,12 @@
     "html": false,
     "className": false,
     "color": {
+      "background": true,
       "button": true,
       "gradients": true,
       "heading": true,
-      "link": true
+      "link": true,
+      "text": true
     },
     "typography": {
       "fontSize": true,

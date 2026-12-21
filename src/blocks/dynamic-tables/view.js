@@ -61,8 +61,7 @@ const toggleCurrentColumnSort = direction => {
 
 	const currentSort = columnView.sort ?? {};
 	const isCurrentSort =
-		String(currentSort.columnRef ?? '') === currentColumnRef &&
-		currentSort.direction === direction;
+		String(currentSort.columnRef ?? '') === currentColumnRef && currentSort.direction === direction;
 
 	columnView.sort = isCurrentSort
 		? {
@@ -253,10 +252,7 @@ const { state } = store('dtbk-tables', {
 				state.currentTable?.rows?.filter(row => row.attributes?.isHeader !== true) ?? [];
 			const sort = columnView?.sort;
 
-		if (
-				!sort?.columnRef ||
-				!['ascending', 'descending'].includes(sort.direction)
-			) {
+			if (!sort?.columnRef || !['ascending', 'descending'].includes(sort.direction)) {
 				return bodyRows;
 			}
 
