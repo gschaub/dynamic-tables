@@ -127,7 +127,7 @@ final class DynamicTableBlocks {
 		require_once plugin_dir_path( __FILE__ ) . 'includes/render/render-body.php';
 		require_once plugin_dir_path( __FILE__ ) . 'includes/render/render-post-cells.php';
 		require_once plugin_dir_path( __FILE__ ) . 'includes/render/get-external-data.php';
-
+		require_once plugin_dir_path( __FILE__ ) . 'includes/render/render-interactive-controls.php';
 
 		// Register Include admin.
 		$admin_screen = 'false';

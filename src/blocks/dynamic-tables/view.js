@@ -4,6 +4,24 @@ const { store, getContext } = interactivity;
 
 const getColumnRef = column => String(column?.column_ref ?? column?.column_id ?? '');
 
+const getContextColumnRef = columns => {
+	const { column, cell } = getContext();
+
+	if (column) {
+		return getColumnRef(column);
+	}
+
+	if (!cell) {
+		return '';
+	}
+
+	const contextColumn = columns.find(
+		currentColumn => String(currentColumn.column_id) === String(cell.column_id)
+	);
+
+	return getColumnRef(contextColumn);
+};
+
 const textCollator = new Intl.Collator(undefined, {
 	numeric: true,
 	sensitivity: 'base',
@@ -148,23 +166,39 @@ const { state } = store('dtbk-tables', {
 		get visibleColumnCount() {
 			return String(state.visibleColumns.length);
 		},
-		get isCurrentColumnSortedAscending() {
-			const { column, columnView } = getContext();
+		get currentColumnSortDirection() {
+			const { columnView } = getContext();
+			const currentColumnRef = getContextColumnRef(state.currentTable?.columns ?? []);
+			const hiddenColumnRefs = new Set((columnView?.hiddenColumnRefs ?? []).map(String));
+			const sort = columnView?.sort;
 
-			return (
-				!state.isCurrentColumnHidden &&
-				String(columnView?.sort?.columnRef ?? '') === getColumnRef(column) &&
-				columnView?.sort?.direction === 'ascending'
-			);
+			if (
+				!currentColumnRef ||
+				hiddenColumnRefs.has(currentColumnRef) ||
+				String(sort?.columnRef ?? '') !== currentColumnRef ||
+				!['ascending', 'descending'].includes(sort?.direction)
+			) {
+				return 'none';
+			}
+
+			return sort.direction;
+		},
+		get isCurrentColumnSortedAscending() {
+			return state.currentColumnSortDirection === 'ascending';
 		},
 		get isCurrentColumnSortedDescending() {
-			const { column, columnView } = getContext();
+			return state.currentColumnSortDirection === 'descending';
+		},
+		get headerCellHtml() {
+			const { cell } = getContext();
 
-			return (
-				!state.isCurrentColumnHidden &&
-				String(columnView?.sort?.columnRef ?? '') === getColumnRef(column) &&
-				columnView?.sort?.direction === 'descending'
-			);
+			if (!cell || typeof interactivity.asDangerousHTML !== 'function') {
+				return null;
+			}
+
+			const html = cell.header_content_html;
+
+			return typeof html === 'string' ? interactivity.asDangerousHTML(html) : null;
 		},
 		get isCurrentColumnHidden() {
 			const { column, columnView } = getContext();

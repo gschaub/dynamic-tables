@@ -11765,6 +11765,7 @@ function Edit(props) {
   const hideTitle = getTablePropAttribute(table.attributes, 'hideTitle');
   const storedTitleTagElement = getTablePropAttribute(table.attributes, 'titleTagElement');
   const titleTagElement = dynamicHtmlElementStyles.some(option => option.key === storedTitleTagElement) ? storedTitleTagElement : 'p';
+  const allowSortAndColumnMovement = getTablePropAttribute(table.attributes?.frontEndOptions, 'allowSortAndColumnMovement') ?? true;
   const renderMode = getTablePropAttribute(table.attributes?.frontEndOptions, 'renderMode') || 'table';
   const renderListItemStyleType = getTablePropAttribute(table.attributes?.frontEndOptions, 'listItemStyleType') || '';
   const listItemStyleOptions = renderMode === 'ol' ? ORDERED_LIST_ITEM_STYLE_OPTIONS : UNORDERED_LIST_ITEM_STYLE_OPTIONS;
@@ -13488,6 +13489,25 @@ function Edit(props) {
   /**
    * Update the front-end display format.
    *
+   * @since 2.0.2
+   *
+   * @param {Object}  table     Dynamic Table.
+   * @param {boolean} isChecked Allow Interactivity?
+   */
+  function onAllowSortAndColumnMovement(table, isChecked) {
+    const updatedTableAttributes = {
+      ...table.attributes,
+      frontEndOptions: {
+        ...(table.attributes.frontEndOptions || {}),
+        allowSortAndColumnMovement: isChecked
+      }
+    };
+    setTableAttributes(table.table_id, 'table', '', 'ATTRIBUTES', updatedTableAttributes);
+  }
+
+  /**
+   * Update the front-end display format.
+   *
    * @since 1.4.7
    *
    * @param {Object} table      Dynamic Table.
@@ -13943,6 +13963,7 @@ function Edit(props) {
    * @since 1.4.7  Add support to identify title element type
    * @since 1.4.10 Add support for wide display on a table
    * @since 2.0.0  Add Description field
+   * @since 2.0.2  Allow interactive sorting and moving/hiding of columns on the front end
    */
   const renderControls = !isContentOnlyMode && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_14__.InspectorControls, {
@@ -13987,14 +14008,12 @@ function Edit(props) {
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
               label: "Show table borders",
-              __nextHasNoMarginBottom: true,
               checked: showBorders,
               onChange: e => onToggleBorders(table, e)
             })
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
               label: "Hide Table Title",
-              __nextHasNoMarginBottom: true,
               checked: hideTitle,
               onChange: e => onHideTitle(table, e)
             })
@@ -14004,7 +14023,6 @@ function Edit(props) {
               children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CustomSelectControl, {
                 className: "dtbk-inspector-select-control dtbk-inspector-custom-select-control",
                 label: "Table Title Format",
-                __nextHasNoMarginBottom: true,
                 value: {
                   key: titleTagElement,
                   name: titleTagElement === 'p' ? 'Paragraph' : `Heading ${titleTagElement.slice(1)}`
@@ -14022,6 +14040,12 @@ function Edit(props) {
           title: "Front End",
           initialOpen: false,
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
+            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
+              label: "Allow Sorting Rows and Moving/Hiding of Columns",
+              checked: allowSortAndColumnMovement,
+              onChange: e => onAllowSortAndColumnMovement(table, e)
+            })
+          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)("div", {
               className: "dtbk-inspector-select-control",
               children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("span", {
@@ -14030,7 +14054,6 @@ function Edit(props) {
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.SelectControl, {
                 label: "Front End Display Format",
                 hideLabelFromVision: true,
-                __nextHasNoMarginBottom: true,
                 value: renderMode,
                 onChange: value => {
                   onRenderModeChange(table, value);
@@ -14058,7 +14081,6 @@ function Edit(props) {
                 }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.SelectControl, {
                   label: "Item Style",
                   hideLabelFromVision: true,
-                  __nextHasNoMarginBottom: true,
                   value: selectedListItemStyleType,
                   onChange: value => {
                     onRenderListStyleTypeChange(table, value);
@@ -14074,14 +14096,12 @@ function Edit(props) {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
               label: "First Row as Header?",
-              __nextHasNoMarginBottom: true,
               checked: enableHeaderRow,
               onChange: e => onEnableHeaderRow(table, e)
             })
           }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
               label: "Freeze Header Row?",
-              __nextHasNoMarginBottom: true,
               disabled: !enableHeaderRow,
               checked: headerRowSticky,
               onChange: e => onHeaderRowSticky(table, e)
@@ -14116,7 +14136,6 @@ function Edit(props) {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
               label: "Allow Horizontal Scroll?",
-              __nextHasNoMarginBottom: true,
               checked: allowHorizontalScroll,
               onChange: e => onAllowHorizontalScroll(table, e)
             })
@@ -14154,7 +14173,6 @@ function Edit(props) {
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
           children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
             label: "Display Banded Rows",
-            __nextHasNoMarginBottom: true,
             checked: bandedRows,
             onChange: e => onShowBandedRows(table, e)
           })
@@ -14178,7 +14196,6 @@ function Edit(props) {
         children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
           children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
             label: "Display Inner Grid Lines",
-            __nextHasNoMarginBottom: true,
             checked: showGridLines,
             onChange: e => onShowGridLines(table, e)
           })
@@ -14283,7 +14300,7 @@ function Edit(props) {
                 '--gridTemplateColumns': gridColumnStyle,
                 '--horizontalScroll': horizontalScrollStyle,
                 '--headerRowSticky': headerRowStickyStyle,
-                '--gridNumColumns': liveNumColumns,
+                '--grid-num-columns': liveNumColumns,
                 '--gridNumRows': liveNumRows,
                 '--gridAlignment': gridAlignment
               },
@@ -14639,8 +14656,7 @@ function Edit(props) {
           }, {
             value: 'existing-table',
             label: 'Existing Table'
-          }],
-          __nextHasNoMarginBottom: true
+          }]
         }), tableCreationMethod !== 'choose' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.Fragment, {
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("p", {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)("strong", {
@@ -14665,8 +14681,7 @@ function Edit(props) {
             label: (0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_6__.__)('Select table:', 'dynamic-table-blocks'),
             onChange: onAssignRequestedTableId,
             value: tableRequest.tableId || '',
-            options: activeExistingTableOptions,
-            __nextHasNoMarginBottom: true
+            options: activeExistingTableOptions
           }), tableRequest.action !== 'idle' && requestedTableIsResolving && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)("span", {
             className: 'dtbk-spinner-message',
             children: [(0,_wordpress_i18n__WEBPACK_IMPORTED_MODULE_6__.__)('Retrieving selected table…', 'dynamic-table-blocks'), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.Spinner, {})]
@@ -17156,7 +17171,7 @@ function getDefaultTableAttributes(tableComponent, componentLocation = 'Body') {
       renderMode: 'table',
       listItemStyleType: '',
       allowFiltering: true,
-      allowSorting: true,
+      allowSortAndColumnMovement: true,
       allowEditing: false
     }
   };

@@ -574,6 +574,23 @@
 	justify-content: var(--headerTextAlignment);
 }
 
+.grid-control__header-cell-label {
+	min-inline-size: 0;
+}
+
+.grid-control__header-sort-indicator {
+	flex: none;
+	margin-inline-start: 0.375em;
+	color: inherit;
+	font-size: 0.75em;
+	font-weight: var(--dtbk-menu-emphasis-font-weight, 600);
+	line-height: 1;
+}
+
+.grid-control__header-sort-indicator[hidden] {
+	display: none;
+}
+
 .grid-control__body {
 	--startGridBodyRowNbr: 1;
 	--endGridBodyRowNbr: 2;

@@ -1902,14 +1902,14 @@ export default function Edit(props) {
 	const horizontalAlignment = getTablePropAttribute(table.attributes, 'horizontalAlignment');
 	const verticalAlignment = getTablePropAttribute(table.attributes, 'verticalAlignment');
 	const hideTitle = getTablePropAttribute(table.attributes, 'hideTitle');
-
 	const storedTitleTagElement = getTablePropAttribute(table.attributes, 'titleTagElement');
 	const titleTagElement = dynamicHtmlElementStyles.some(
 		option => option.key === storedTitleTagElement
 	)
 		? storedTitleTagElement
 		: 'p';
-
+	const allowSortAndColumnMovement =
+		getTablePropAttribute(table.attributes?.frontEndOptions, 'allowSortAndColumnMovement') ?? true;
 	const renderMode =
 		getTablePropAttribute(table.attributes?.frontEndOptions, 'renderMode') || 'table';
 	const renderListItemStyleType =
@@ -3852,6 +3852,26 @@ export default function Edit(props) {
 	/**
 	 * Update the front-end display format.
 	 *
+	 * @since 2.0.2
+	 *
+	 * @param {Object}  table     Dynamic Table.
+	 * @param {boolean} isChecked Allow Interactivity?
+	 */
+	function onAllowSortAndColumnMovement(table, isChecked) {
+		const updatedTableAttributes = {
+			...table.attributes,
+			frontEndOptions: {
+				...(table.attributes.frontEndOptions || {}),
+				allowSortAndColumnMovement: isChecked,
+			},
+		};
+
+		setTableAttributes(table.table_id, 'table', '', 'ATTRIBUTES', updatedTableAttributes);
+	}
+
+	/**
+	 * Update the front-end display format.
+	 *
 	 * @since 1.4.7
 	 *
 	 * @param {Object} table      Dynamic Table.
@@ -4446,6 +4466,7 @@ export default function Edit(props) {
 	 * @since 1.4.7  Add support to identify title element type
 	 * @since 1.4.10 Add support for wide display on a table
 	 * @since 2.0.0  Add Description field
+	 * @since 2.0.2  Allow interactive sorting and moving/hiding of columns on the front end
 	 */
 	const renderControls = !isContentOnlyMode && (
 		<>
@@ -4502,7 +4523,6 @@ export default function Edit(props) {
 						<PanelRow>
 							<CheckboxControl
 								label="Show table borders"
-								__nextHasNoMarginBottom
 								checked={showBorders}
 								onChange={e => onToggleBorders(table, e)}
 							/>
@@ -4511,7 +4531,6 @@ export default function Edit(props) {
 						<PanelRow>
 							<CheckboxControl
 								label="Hide Table Title"
-								__nextHasNoMarginBottom
 								checked={hideTitle}
 								onChange={e => onHideTitle(table, e)}
 							/>
@@ -4523,7 +4542,6 @@ export default function Edit(props) {
 									<CustomSelectControl
 										className="dtbk-inspector-select-control dtbk-inspector-custom-select-control"
 										label="Table Title Format"
-										__nextHasNoMarginBottom
 										value={{
 											key: titleTagElement,
 											name:
@@ -4543,6 +4561,14 @@ export default function Edit(props) {
 
 					<PanelBody title="Front End" initialOpen={false}>
 						<PanelRow>
+							<CheckboxControl
+								label="Allow Sorting Rows and Moving/Hiding of Columns"
+								checked={allowSortAndColumnMovement}
+								onChange={e => onAllowSortAndColumnMovement(table, e)}
+							/>
+						</PanelRow>
+
+						<PanelRow>
 							<div className="dtbk-inspector-select-control">
 								<span className="dtbk-inspector-select-control__label">
 									Front End Display Format
@@ -4550,7 +4576,6 @@ export default function Edit(props) {
 								<SelectControl
 									label="Front End Display Format"
 									hideLabelFromVision
-									__nextHasNoMarginBottom
 									value={renderMode}
 									onChange={value => {
 										onRenderModeChange(table, value);
@@ -4572,7 +4597,6 @@ export default function Edit(props) {
 										<SelectControl
 											label="Item Style"
 											hideLabelFromVision
-											__nextHasNoMarginBottom
 											value={selectedListItemStyleType}
 											onChange={value => {
 												onRenderListStyleTypeChange(table, value);
@@ -4589,7 +4613,6 @@ export default function Edit(props) {
 						<PanelRow>
 							<CheckboxControl
 								label="First Row as Header?"
-								__nextHasNoMarginBottom
 								checked={enableHeaderRow}
 								onChange={e => onEnableHeaderRow(table, e)}
 							/>
@@ -4598,7 +4621,6 @@ export default function Edit(props) {
 						<PanelRow>
 							<CheckboxControl
 								label="Freeze Header Row?"
-								__nextHasNoMarginBottom
 								disabled={!enableHeaderRow}
 								checked={headerRowSticky}
 								onChange={e => onHeaderRowSticky(table, e)}
@@ -4638,7 +4660,6 @@ export default function Edit(props) {
 						<PanelRow>
 							<CheckboxControl
 								label="Allow Horizontal Scroll?"
-								__nextHasNoMarginBottom
 								checked={allowHorizontalScroll}
 								onChange={e => onAllowHorizontalScroll(table, e)}
 							/>
@@ -4680,7 +4701,6 @@ export default function Edit(props) {
 					<PanelRow>
 						<CheckboxControl
 							label="Display Banded Rows"
-							__nextHasNoMarginBottom
 							checked={bandedRows}
 							onChange={e => onShowBandedRows(table, e)}
 						/>
@@ -4708,7 +4728,6 @@ export default function Edit(props) {
 					<PanelRow>
 						<CheckboxControl
 							label="Display Inner Grid Lines"
-							__nextHasNoMarginBottom
 							checked={showGridLines}
 							onChange={e => onShowGridLines(table, e)}
 						/>
@@ -4825,7 +4844,7 @@ export default function Edit(props) {
 										'--gridTemplateColumns': gridColumnStyle,
 										'--horizontalScroll': horizontalScrollStyle,
 										'--headerRowSticky': headerRowStickyStyle,
-										'--gridNumColumns': liveNumColumns,
+										'--grid-num-columns': liveNumColumns,
 										'--gridNumRows': liveNumRows,
 										'--gridAlignment': gridAlignment,
 									}}
@@ -5334,7 +5353,6 @@ export default function Edit(props) {
 									{ value: 'new', label: 'New' },
 									{ value: 'existing-table', label: 'Existing Table' },
 								]}
-								__nextHasNoMarginBottom
 							/>
 						)}
 
@@ -5373,7 +5391,6 @@ export default function Edit(props) {
 									onChange={onAssignRequestedTableId}
 									value={tableRequest.tableId || ''}
 									options={activeExistingTableOptions}
-									__nextHasNoMarginBottom
 								/>
 								{tableRequest.action !== 'idle' && requestedTableIsResolving && (
 									<span className={'dtbk-spinner-message'}>

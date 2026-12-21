@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Retrieve default table header attributes
  *
  * @since 1.4.0
+ * @since 2.0.2 Added 'allowSortAndColumnMovement' to the default attributes.
  *
  * @return array Default table header attributes
  */
@@ -45,11 +46,11 @@ function get_default_table_attributes() {
 		'hideTitle'                => true,
 		'titleTagElement'          => 'p',
 		'frontEndOptions'          => array(
-			'renderMode'        => 'table',
-			'listItemStyleType' => '',
-			'allowFiltering'    => true,
-			'allowSorting'      => true,
-			'allowEditing'      => false,
+			'renderMode'                 => 'table',
+			'listItemStyleType'          => '',
+			'allowFiltering'             => true,
+			'allowSortAndColumnMovement' => true,
+			'allowEditing'               => false,
 		),
 	);
 }

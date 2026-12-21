@@ -245,7 +245,7 @@ export function getDefaultTableAttributes(tableComponent, componentLocation = 'B
 			renderMode: 'table',
 			listItemStyleType: '',
 			allowFiltering: true,
-			allowSorting: true,
+			allowSortAndColumnMovement: true,
 			allowEditing: false,
 		},
 	};

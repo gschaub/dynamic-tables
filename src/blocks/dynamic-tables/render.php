@@ -67,7 +67,7 @@ if ( is_wp_error( $table ) ) {
 	list( 'renderMode' => $render_mode,
 			'listItemStyleType' => $list_item_style_type,
 			'allowFiltering' => $allow_filtering,
-			'allowSorting' => $allow_sorting,
+			'allowSortAndColumnMovement' => $allow_sort_and_column_movement,
 			'allowEditing' => $allow_editing,
 	) = $table_header_attributes['frontEndOptions'];
 
@@ -154,54 +154,55 @@ if ( is_wp_error( $table ) ) {
 	$body_border_left_width = get_border_style( $body_border, 'left', 'width', $body_border_style_type );
 
 	$render_context = array(
-		'allow_sorting'                => $allow_sorting,
-		'banded_rows'                  => $banded_rows,
-		'body_alignment'               => $body_alignment,
-		'body_border_bottom_color'     => $body_border_bottom_color,
-		'body_border_bottom_style'     => $body_border_bottom_style,
-		'body_border_bottom_width'     => $body_border_bottom_width,
-		'body_border_left_color'       => $body_border_left_color,
-		'body_border_left_style'       => $body_border_left_style,
-		'body_border_left_width'       => $body_border_left_width,
-		'body_border_right_color'      => $body_border_right_color,
-		'body_border_right_style'      => $body_border_right_style,
-		'body_border_right_width'      => $body_border_right_width,
-		'body_border_top_color'        => $body_border_top_color,
-		'body_border_top_style'        => $body_border_top_style,
-		'body_border_top_width'        => $body_border_top_width,
-		'body_rows'                    => $body_rows,
-		'enable_header_row'            => $enable_header_row,
-		'grid_alignment'               => $grid_alignment,
-		'grid_banded_background_color' => $grid_banded_background_color,
-		'grid_banded_text_color'       => $grid_banded_text_color,
-		'grid_column_style'            => $grid_column_style,
-		'grid_inner_line_width'        => $grid_inner_line_width,
-		'grid_show_inner_lines'        => $grid_show_inner_lines,
-		'header_alignment'             => $header_alignment,
-		'header_border_bottom_color'   => $header_border_bottom_color,
-		'header_border_bottom_style'   => $header_border_bottom_style,
-		'header_border_bottom_width'   => $header_border_bottom_width,
-		'header_border_left_color'     => $header_border_left_color,
-		'header_border_left_style'     => $header_border_left_style,
-		'header_border_left_width'     => $header_border_left_width,
-		'header_border_right_color'    => $header_border_right_color,
-		'header_border_right_style'    => $header_border_right_style,
-		'header_border_right_width'    => $header_border_right_width,
-		'header_border_top_color'      => $header_border_top_color,
-		'header_border_top_style'      => $header_border_top_style,
-		'header_border_top_width'      => $header_border_top_width,
-		'header_row_sticky_class'      => $header_row_sticky_class,
-		'header_row_sticky_style'      => $header_row_sticky_style,
-		'header_rows'                  => $header_rows,
-		'horizontal_scroll_style'      => $horizontal_scroll_style,
-		'num_columns'                  => $num_columns,
-		'num_rows'                     => $num_rows,
-		'rendered_row_count'           => $rendered_row_count,
-		'table_accessible_name'        => $table_accessible_name,
-		'table_cells'                  => $table_cells,
-		'table_columns'                => $table_columns,
-		'table_grid_tag_id'            => $table_grid_tag_id,
-		'table_labelledby'             => $table_labelledby,
+		'allow_sort_and_column_movement' => $allow_sort_and_column_movement,
+		'allow_filtering'                => $allow_filtering,
+		'banded_rows'                    => $banded_rows,
+		'body_alignment'                 => $body_alignment,
+		'body_border_bottom_color'       => $body_border_bottom_color,
+		'body_border_bottom_style'       => $body_border_bottom_style,
+		'body_border_bottom_width'       => $body_border_bottom_width,
+		'body_border_left_color'         => $body_border_left_color,
+		'body_border_left_style'         => $body_border_left_style,
+		'body_border_left_width'         => $body_border_left_width,
+		'body_border_right_color'        => $body_border_right_color,
+		'body_border_right_style'        => $body_border_right_style,
+		'body_border_right_width'        => $body_border_right_width,
+		'body_border_top_color'          => $body_border_top_color,
+		'body_border_top_style'          => $body_border_top_style,
+		'body_border_top_width'          => $body_border_top_width,
+		'body_rows'                      => $body_rows,
+		'enable_header_row'              => $enable_header_row,
+		'grid_alignment'                 => $grid_alignment,
+		'grid_banded_background_color'   => $grid_banded_background_color,
+		'grid_banded_text_color'         => $grid_banded_text_color,
+		'grid_column_style'              => $grid_column_style,
+		'grid_inner_line_width'          => $grid_inner_line_width,
+		'grid_show_inner_lines'          => $grid_show_inner_lines,
+		'header_alignment'               => $header_alignment,
+		'header_border_bottom_color'     => $header_border_bottom_color,
+		'header_border_bottom_style'     => $header_border_bottom_style,
+		'header_border_bottom_width'     => $header_border_bottom_width,
+		'header_border_left_color'       => $header_border_left_color,
+		'header_border_left_style'       => $header_border_left_style,
+		'header_border_left_width'       => $header_border_left_width,
+		'header_border_right_color'      => $header_border_right_color,
+		'header_border_right_style'      => $header_border_right_style,
+		'header_border_right_width'      => $header_border_right_width,
+		'header_border_top_color'        => $header_border_top_color,
+		'header_border_top_style'        => $header_border_top_style,
+		'header_border_top_width'        => $header_border_top_width,
+		'header_row_sticky_class'        => $header_row_sticky_class,
+		'header_row_sticky_style'        => $header_row_sticky_style,
+		'header_rows'                    => $header_rows,
+		'horizontal_scroll_style'        => $horizontal_scroll_style,
+		'num_columns'                    => $num_columns,
+		'num_rows'                       => $num_rows,
+		'rendered_row_count'             => $rendered_row_count,
+		'table_accessible_name'          => $table_accessible_name,
+		'table_cells'                    => $table_cells,
+		'table_columns'                  => $table_columns,
+		'table_grid_tag_id'              => $table_grid_tag_id,
+		'table_labelledby'               => $table_labelledby,
 	);
 
 	if ( 'table' === $render_mode ) {
@@ -218,6 +219,10 @@ if ( is_wp_error( $table ) ) {
 					$grid_show_inner_lines,
 					$grid_inner_line_width
 				);
+
+				if ( $is_header ) {
+					$row_cell['header_content_html'] = wp_kses_post( (string) ( $row_cell['content'] ?? '' ) );
+				}
 
 				$row_cell['rendered_html'] = $rendered_html;
 				$row_cell['sort_value']    = get_table_cell_sort_value(
@@ -277,6 +282,10 @@ if ( is_wp_error( $table ) ) {
 
 		$interactivity_state['canMoveColumnUp'] = static function () {
 			return get_interactive_current_column_position() > 0;
+		};
+
+		$interactivity_state['currentColumnSortDirection'] = static function () {
+			return get_interactive_current_column_sort_direction() ?? 'none';
 		};
 
 		$interactivity_state['isCurrentColumnSortedAscending'] = static function () {

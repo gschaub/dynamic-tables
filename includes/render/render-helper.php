@@ -204,7 +204,6 @@ function get_table_header_attributes( $table_header ) {
 			: array()
 	);
 
-
 	return $table_header_attributes;
 }
 
@@ -355,13 +354,46 @@ function get_interactive_visible_columns() {
 }
 
 /**
- * Determine whether the current menu column is hidden.
+ * Return the stable reference for the column in the current context.
+ *
+ * Column menus provide a column context, while rendered header cells provide
+ * a cell context containing the column ID.
+ *
+ * @return string Current column reference, or an empty string.
+ */
+function get_interactive_current_column_ref() {
+	$context = wp_interactivity_get_context( 'dtbk-tables' );
+
+	if ( isset( $context['column']['column_ref'] ) ) {
+		return (string) $context['column']['column_ref'];
+	}
+
+	$column_id = $context['cell']['column_id'] ?? null;
+
+	if ( null === $column_id ) {
+		return '';
+	}
+
+	$state    = wp_interactivity_state( 'dtbk-tables' );
+	$table_id = $context['tableId'] ?? 0;
+	$columns  = $state['tables'][ $table_id ]['columns'] ?? array();
+
+	foreach ( $columns as $column ) {
+		if ( (string) ( $column['column_id'] ?? '' ) === (string) $column_id ) {
+			return (string) ( $column['column_ref'] ?? $column['column_id'] ?? '' );
+		}
+	}
+
+	return '';
+}
+
+/**
+ * Determine whether the current column is hidden.
  *
  * @return bool Whether the current column is hidden.
  */
 function is_interactive_current_column_hidden() {
-	$context            = wp_interactivity_get_context( 'dtbk-tables' );
-	$current_column_ref = (string) ( $context['column']['column_ref'] ?? '' );
+	$current_column_ref = get_interactive_current_column_ref();
 
 	return in_array(
 		$current_column_ref,
@@ -383,7 +415,7 @@ function get_interactive_current_column_sort_direction() {
 	}
 
 	$context            = wp_interactivity_get_context( 'dtbk-tables' );
-	$current_column_ref = (string) ( $context['column']['column_ref'] ?? '' );
+	$current_column_ref = get_interactive_current_column_ref();
 	$sort               = $context['columnView']['sort'] ?? array();
 	$sort_column_ref    = (string) ( $sort['columnRef'] ?? '' );
 	$sort_direction     = $sort['direction'] ?? null;
@@ -422,11 +454,9 @@ function get_interactive_current_column_position() {
 /**
  * Render the selectable column menu options.
  *
- * @param bool $allow_sorting Whether front-end sorting is enabled.
- *
  * @return void
  */
-function render_interactive_column_menu( $allow_sorting ) {
+function render_interactive_column_menu() {
 	$reorder_actions = array(
 		'move-to-top'    => array(
 			'label'   => __( 'Move to top', 'dynamic-table-blocks' ),
@@ -571,43 +601,41 @@ function render_interactive_column_menu( $allow_sorting ) {
 							</span>
 						</label>
 					</li>
-					<?php if ( $allow_sorting ) { ?>
-						<li>
-							<div class="grid-control__column-submenu-sort">
-								<span class="grid-control__column-submenu-sort-label">
-									<?php esc_html_e( 'Sort order', 'dynamic-table-blocks' ); ?>
-								</span>
-								<span
-									class="grid-control__column-submenu-sort-buttons"
-									role="group"
-									aria-label="<?php esc_attr_e( 'Sort order', 'dynamic-table-blocks' ); ?>"
+					<li>
+						<div class="grid-control__column-submenu-sort">
+							<span class="grid-control__column-submenu-sort-label">
+								<?php esc_html_e( 'Sort order', 'dynamic-table-blocks' ); ?>
+							</span>
+							<span
+								class="grid-control__column-submenu-sort-buttons"
+								role="group"
+								aria-label="<?php esc_attr_e( 'Sort order', 'dynamic-table-blocks' ); ?>"
+							>
+								<button
+									type="button"
+									class="grid-control__column-submenu-sort-button"
+									aria-label="<?php esc_attr_e( 'Sort ascending', 'dynamic-table-blocks' ); ?>"
+									title="<?php esc_attr_e( 'Sort ascending', 'dynamic-table-blocks' ); ?>"
+									data-wp-bind--aria-pressed="state.isCurrentColumnSortedAscending"
+									data-wp-bind--disabled="state.isCurrentColumnHidden"
+									data-wp-on--click="actions.toggleSortAscending"
 								>
-									<button
-										type="button"
-										class="grid-control__column-submenu-sort-button"
-										aria-label="<?php esc_attr_e( 'Sort ascending', 'dynamic-table-blocks' ); ?>"
-										title="<?php esc_attr_e( 'Sort ascending', 'dynamic-table-blocks' ); ?>"
-										data-wp-bind--aria-pressed="state.isCurrentColumnSortedAscending"
-										data-wp-bind--disabled="state.isCurrentColumnHidden"
-										data-wp-on--click="actions.toggleSortAscending"
-									>
-										<span aria-hidden="true">&#9650;</span>
-									</button>
-									<button
-										type="button"
-										class="grid-control__column-submenu-sort-button"
-										aria-label="<?php esc_attr_e( 'Sort descending', 'dynamic-table-blocks' ); ?>"
-										title="<?php esc_attr_e( 'Sort descending', 'dynamic-table-blocks' ); ?>"
-										data-wp-bind--aria-pressed="state.isCurrentColumnSortedDescending"
-										data-wp-bind--disabled="state.isCurrentColumnHidden"
-										data-wp-on--click="actions.toggleSortDescending"
-									>
-										<span aria-hidden="true">&#9660;</span>
-									</button>
-								</span>
-							</div>
-						</li>
-					<?php } ?>
+									<span aria-hidden="true">&#9650;</span>
+								</button>
+								<button
+									type="button"
+									class="grid-control__column-submenu-sort-button"
+									aria-label="<?php esc_attr_e( 'Sort descending', 'dynamic-table-blocks' ); ?>"
+									title="<?php esc_attr_e( 'Sort descending', 'dynamic-table-blocks' ); ?>"
+									data-wp-bind--aria-pressed="state.isCurrentColumnSortedDescending"
+									data-wp-bind--disabled="state.isCurrentColumnHidden"
+									data-wp-on--click="actions.toggleSortDescending"
+								>
+									<span aria-hidden="true">&#9660;</span>
+								</button>
+							</span>
+						</div>
+					</li>
 				</ul>
 			</div>
 		</li>
