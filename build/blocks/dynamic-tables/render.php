@@ -19,7 +19,6 @@ if ( dtbk_is_editor_preview_request() ) {
 }
 
 $table_id        = isset( $attributes['table_id'] ) ? absint( $attributes['table_id'] ) : 0;
-$block_table_ref = $attributes['block_table_ref'];
 $grid_alignment  = $attributes['block_alignment'];
 
 // Fail if invalid table ID.
@@ -308,7 +307,6 @@ if ( is_wp_error( $table ) ) {
 	$context = array(
 		'tableId'    => $table_id,
 		'headerRows' => $header_rows['rows'],
-		'bodyRows'   => $body_rows['rows'],
 		'columnView' => array(
 			'order'            => $initial_column_order,
 			'hiddenColumnRefs' => array(),
@@ -316,12 +314,6 @@ if ( is_wp_error( $table ) ) {
 				'columnRef' => null,
 				'direction' => null,
 			),
-		),
-		'filter'     => array(
-			'allowFiltering' => true,
-		),
-		'hideColumn' => array(
-			'allowHiddenColumns' => true,
 		),
 	); ?>
 

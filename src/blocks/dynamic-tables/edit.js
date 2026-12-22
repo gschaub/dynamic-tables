@@ -82,6 +82,7 @@ import {
 	formatClipboardContent,
 	htmlToIndexText,
 	coerceCellData,
+	isWordPressVersionAtLeast,
 } from './utils';
 
 import { initTable, getDefaultRow, getDefaultColumn, getDefaultCell } from './table-defaults';
@@ -4467,6 +4468,8 @@ export default function Edit(props) {
 	 * @since 1.4.10 Add support for wide display on a table
 	 * @since 2.0.0  Add Description field
 	 * @since 2.0.2  Allow interactive sorting and moving/hiding of columns on the front end
+	 *
+	 * @type {import('react').ReactElement|false} Inspector controls, or false in content-only mode.
 	 */
 	const renderControls = !isContentOnlyMode && (
 		<>
@@ -4561,17 +4564,9 @@ export default function Edit(props) {
 
 					<PanelBody title="Front End" initialOpen={false}>
 						<PanelRow>
-							<CheckboxControl
-								label="Allow Sorting Rows and Moving/Hiding of Columns"
-								checked={allowSortAndColumnMovement}
-								onChange={e => onAllowSortAndColumnMovement(table, e)}
-							/>
-						</PanelRow>
-
-						<PanelRow>
 							<div className="dtbk-inspector-select-control">
 								<span className="dtbk-inspector-select-control__label">
-									Front End Display Format
+									<h4>Front End Display Format</h4>
 								</span>
 								<SelectControl
 									label="Front End Display Format"
@@ -4588,6 +4583,29 @@ export default function Edit(props) {
 								/>
 							</div>
 						</PanelRow>
+						{renderMode === 'table' && (
+							<div>
+								<h4>Interactive Features:</h4>
+								{isWordPressVersionAtLeast('7.2') && (
+									<PanelRow>
+										<CheckboxControl
+											label="Allow Sorting Rows and Moving/Hiding of Columns"
+											checked={allowSortAndColumnMovement}
+											onChange={e => onAllowSortAndColumnMovement(table, e)}
+										/>
+									</PanelRow>
+								)}
+								{!isWordPressVersionAtLeast('7.2') && (
+									<PanelRow>
+										<p>
+											<em>
+												Front end user interactions are available for WordPress 7.2 and higher
+											</em>
+										</p>
+									</PanelRow>
+								)}
+							</div>
+						)}
 
 						{renderMode !== 'table' && (
 							<div className="dtbk-panel-indent-control">

@@ -103,7 +103,9 @@ Running a plugin PHP file directly does not bootstrap WordPress and can produce 
 
 A branch is a line of Git history. A worktree is a folder where you can use that branch. Keep `main` open in the primary repository folder and open the feature worktree in a second VS Code window. The two folders share committed history and have separate working files, staging areas, and installed dependencies.
 
-The examples use PowerShell and a branch named `feature/my-change`. Replace the example branch name and folder paths with your own. Use `git status --short --branch` to confirm the current branch before running commands. If a Git command reports an error, stop there and resolve it before continuing.
+Publish every development branch to GitHub as soon as you create it. Commit and push at coherent checkpoints and before ending a development session so GitHub has the latest committed work. Uncommitted changes are not backed up by Git, even when the branch is synchronized.
+
+The examples use PowerShell and a branch named `feature/my-change`. Replace the example branch name and folder paths with your own. Use `git status --short --branch` to confirm the current branch before running commands. If it shows `HEAD (no branch)`, stop and create or switch to the intended branch before committing any work. If a Git command reports an error, stop there and resolve it before continuing.
 
 ### Create a branch and worktree
 
@@ -123,7 +125,14 @@ The examples use PowerShell and a branch named `feature/my-change`. Replace the 
    ```
 
    The list should show the primary folder on `[main]` and the new folder on `[feature/my-change]`. Keep the primary repository in its current location so Git can find the linked worktree.
-4. In VS Code, open a new window and use **File > Open Folder** to open the feature folder listed by Git. Confirm that the status bar shows `feature/my-change`, then follow [Provision a checkout](#provision-a-checkout) in the new window.
+4. In VS Code, open a new window and use **File > Open Folder** to open the feature folder listed by Git. Confirm that the status bar shows `feature/my-change`. In the feature window, publish the branch and set its upstream tracking branch.
+
+   ```powershell
+   git push --set-upstream origin feature/my-change
+   git status --short --branch
+   ```
+
+   The status must begin with `## feature/my-change...origin/feature/my-change`, with no `ahead`, `behind`, or `HEAD (no branch)` indicator. Confirm that the branch appears on GitHub, then follow [Provision a checkout](#provision-a-checkout) in the new window.
 
 ### Switch the Local site's plugin junction
 
@@ -164,7 +173,14 @@ For simultaneous testing, give each Local site its own junction and point each o
 ### Merge the feature back into `main`
 
 1. **In the feature window**, stop the build watcher and run `git status --short --branch`. Review the changes you intend to merge, including any generated build output. In VS Code's **Source Control** view, use **+** to stage the files you want in the commit, enter a message, and select **Commit**. Staging selects the files for the next commit. Uncommitted changes stay in the feature folder.
-2. Run the relevant build, lint, and [runtime checks](#runtime-verification). Review any files changed by the build and commit the generated changes that belong with the feature before merging.
+2. Run the relevant build, lint, and [runtime checks](#runtime-verification). Review any files changed by the build and commit the generated changes that belong with the feature. Push the completed feature branch to GitHub before merging it.
+
+   ```powershell
+   git push
+   git status --short --branch
+   ```
+
+   The status should show `feature/my-change...origin/feature/my-change` with no `ahead` or `behind` count. Repeat the commit-and-push cycle at coherent checkpoints during longer work and before ending each development session.
 3. **In the primary window**, confirm that `git status --short --branch` shows `main` with no changed files listed. Run the following commands in order. If either fast-forward fails, check which branch has new commits and reconcile the histories before trying again.
 
    ```powershell
@@ -194,7 +210,7 @@ For simultaneous testing, give each Local site its own junction and point each o
    ```
 
    Use the same folder path you used to create the worktree. If Git refuses to remove it, reopen the feature folder and check for files you still need. The final worktree list should omit the feature folder.
-3. If you pushed the feature branch to GitHub and it is no longer needed there, delete that remote branch with `git push origin --delete feature/my-change`.
+3. After confirming that the merged `main` branch is on GitHub, delete the remote feature branch with `git push origin --delete feature/my-change`.
 
 ## Adding a React admin page
 

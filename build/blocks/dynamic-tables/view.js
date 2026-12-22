@@ -240,12 +240,6 @@ const {
       const currentColumnRef = getColumnRef(column);
       return (columnView?.hiddenColumnRefs ?? []).some(columnRef => String(columnRef) === currentColumnRef);
     },
-    get headerRows() {
-      return state.currentTable?.rows?.filter(row => row.attributes?.isHeader === true) ?? [];
-    },
-    get bodyRows() {
-      return state.currentTable?.rows?.filter(row => row.attributes?.isHeader !== true) ?? [];
-    },
     get rowCells() {
       const {
         row

@@ -403,7 +403,7 @@ function render_list_body( $render_mode, $list_item_style_type, array $render_co
 		class="dtbk-table-list"
 		style="list-style-type: <?php echo esc_attr( $list_item_style_type ); ?>;">
 
-		<?php foreach ( $body_rows['rows'] as $index => $body_row ) {
+		<?php foreach ( $body_rows['rows'] as $body_row ) {
 		?>
 		<li> <?php
 			$body_row_cells = process_cells( $table_cells, $body_row['row_id'], $table_columns );

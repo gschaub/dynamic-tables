@@ -246,6 +246,76 @@ function escapeHtml(value) {
 }
 
 /**
+ * Determine whether the current WordPress version meets a minimum version.
+ *
+ * WordPress prerelease versions are ordered before the corresponding stable
+ * release: dev, alpha, beta, RC, stable, and patch-level.
+ *
+ * @since 2.0.2
+ *
+ * @param {string} requiredVersion Minimum required WordPress version.
+ * @return {boolean} Whether the current WordPress version meets the requirement.
+ */
+export function isWordPressVersionAtLeast(requiredVersion) {
+	const currentVersion = globalThis.dtbkEditorSettings?.wordpressVersion;
+	const versionPattern = /^(\d+(?:\.\d+)*)(?:[-_.+]?([a-z]+)(?:[-_.]?(\d+))?)?/i;
+	const prereleaseRanks = {
+		dev: 0,
+		alpha: 1,
+		a: 1,
+		beta: 2,
+		b: 2,
+		rc: 3,
+		stable: 4,
+		pl: 5,
+		p: 5,
+	};
+
+	const parseVersion = version => {
+		if (typeof version !== 'string') {
+			return null;
+		}
+
+		const match = version.trim().match(versionPattern);
+		if (!match) {
+			return null;
+		}
+
+		const qualifier = match[2]?.toLowerCase() ?? 'stable';
+
+		return {
+			numbers: match[1].split('.').map(Number),
+			prereleaseRank: prereleaseRanks[qualifier] ?? prereleaseRanks.dev,
+			prereleaseNumber: Number(match[3] ?? 0),
+		};
+	};
+
+	const current = parseVersion(currentVersion);
+	const required = parseVersion(requiredVersion);
+
+	if (!current || !required) {
+		return false;
+	}
+
+	const length = Math.max(current.numbers.length, required.numbers.length);
+
+	for (let index = 0; index < length; index++) {
+		const currentPart = current.numbers[index] ?? 0;
+		const requiredPart = required.numbers[index] ?? 0;
+
+		if (currentPart !== requiredPart) {
+			return currentPart > requiredPart;
+		}
+	}
+
+	if (current.prereleaseRank !== required.prereleaseRank) {
+		return current.prereleaseRank > required.prereleaseRank;
+	}
+
+	return current.prereleaseNumber >= required.prereleaseNumber;
+}
+
+/**
  * Sort table part array by the natural identifier assigned at design time.
  *
  * @since 1.0.0

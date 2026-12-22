@@ -208,12 +208,6 @@ const { state } = store('dtbk-tables', {
 				columnRef => String(columnRef) === currentColumnRef
 			);
 		},
-		get headerRows() {
-			return state.currentTable?.rows?.filter(row => row.attributes?.isHeader === true) ?? [];
-		},
-		get bodyRows() {
-			return state.currentTable?.rows?.filter(row => row.attributes?.isHeader !== true) ?? [];
-		},
 		get rowCells() {
 			const { row } = getContext();
 			if (!row) {

@@ -228,11 +228,27 @@ final class DynamicTableBlocks {
 	 *
 	 * @since 1.0.0
 	 * @since 2.0.1 Loads metadata from the block-specific build directory.
+	 * @since 2.0.2 Pass WordPress version to the block editor.
 	 *
 	 * @return void
 	 */
 	public function dynamic_table_block_init() {
-		register_block_type_from_metadata( __DIR__ . '/build/blocks/dynamic-tables' );
+		// register_block_type_from_metadata( __DIR__ . '/build/blocks/dynamic-tables' );
+		$block_type = register_block_type_from_metadata(
+			__DIR__ . '/build/blocks/dynamic-tables'
+		);
+
+		if ( $block_type && ! empty( $block_type->editor_script_handles[0] ) ) {
+			wp_add_inline_script(
+				$block_type->editor_script_handles[0],
+				'globalThis.dtbkEditorSettings = ' . wp_json_encode(
+					array(
+						'wordpressVersion' => wp_get_wp_version(),
+					)
+				) . ';',
+				'before'
+			);
+		}
 
 		/**
 		 * Define settings

@@ -13964,6 +13964,8 @@ function Edit(props) {
    * @since 1.4.10 Add support for wide display on a table
    * @since 2.0.0  Add Description field
    * @since 2.0.2  Allow interactive sorting and moving/hiding of columns on the front end
+   *
+   * @type {import('react').ReactElement|false} Inspector controls, or false in content-only mode.
    */
   const renderControls = !isContentOnlyMode && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.Fragment, {
     children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_block_editor__WEBPACK_IMPORTED_MODULE_14__.InspectorControls, {
@@ -14040,17 +14042,13 @@ function Edit(props) {
           title: "Front End",
           initialOpen: false,
           children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
-            children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
-              label: "Allow Sorting Rows and Moving/Hiding of Columns",
-              checked: allowSortAndColumnMovement,
-              onChange: e => onAllowSortAndColumnMovement(table, e)
-            })
-          }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)("div", {
               className: "dtbk-inspector-select-control",
               children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("span", {
                 className: "dtbk-inspector-select-control__label",
-                children: "Front End Display Format"
+                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("h4", {
+                  children: "Front End Display Format"
+                })
               }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.SelectControl, {
                 label: "Front End Display Format",
                 hideLabelFromVision: true,
@@ -14070,6 +14068,22 @@ function Edit(props) {
                 }]
               })]
             })
+          }), renderMode === 'table' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)("div", {
+            children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("h4", {
+              children: "Interactive Features:"
+            }), (0,_utils__WEBPACK_IMPORTED_MODULE_22__.isWordPressVersionAtLeast)('7.2') && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
+              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
+                label: "Allow Sorting Rows and Moving/Hiding of Columns",
+                checked: allowSortAndColumnMovement,
+                onChange: e => onAllowSortAndColumnMovement(table, e)
+              })
+            }), !(0,_utils__WEBPACK_IMPORTED_MODULE_22__.isWordPressVersionAtLeast)('7.2') && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
+              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("p", {
+                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("em", {
+                  children: "Front end user interactions are available for WordPress 7.2 and higher"
+                })
+              })
+            })]
           }), renderMode !== 'table' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("div", {
             className: "dtbk-panel-indent-control",
             children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
@@ -17312,6 +17326,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   htmlToIndexText: () => (/* binding */ htmlToIndexText),
 /* harmony export */   htmlToReadableText: () => (/* binding */ htmlToReadableText),
 /* harmony export */   isEmptyObject: () => (/* binding */ isEmptyObject),
+/* harmony export */   isWordPressVersionAtLeast: () => (/* binding */ isWordPressVersionAtLeast),
 /* harmony export */   letterToNumber: () => (/* binding */ letterToNumber),
 /* harmony export */   normalizeCaretForPresentationPrefix: () => (/* binding */ normalizeCaretForPresentationPrefix),
 /* harmony export */   normalizeColumnDataType: () => (/* binding */ normalizeColumnDataType),
@@ -17514,6 +17529,65 @@ function assertUniqueCellIds(cells) {
 }
 function escapeHtml(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+}
+
+/**
+ * Determine whether the current WordPress version meets a minimum version.
+ *
+ * WordPress prerelease versions are ordered before the corresponding stable
+ * release: dev, alpha, beta, RC, stable, and patch-level.
+ *
+ * @since 2.0.2
+ *
+ * @param {string} requiredVersion Minimum required WordPress version.
+ * @return {boolean} Whether the current WordPress version meets the requirement.
+ */
+function isWordPressVersionAtLeast(requiredVersion) {
+  const currentVersion = globalThis.dtbkEditorSettings?.wordpressVersion;
+  const versionPattern = /^(\d+(?:\.\d+)*)(?:[-_.+]?([a-z]+)(?:[-_.]?(\d+))?)?/i;
+  const prereleaseRanks = {
+    dev: 0,
+    alpha: 1,
+    a: 1,
+    beta: 2,
+    b: 2,
+    rc: 3,
+    stable: 4,
+    pl: 5,
+    p: 5
+  };
+  const parseVersion = version => {
+    if (typeof version !== 'string') {
+      return null;
+    }
+    const match = version.trim().match(versionPattern);
+    if (!match) {
+      return null;
+    }
+    const qualifier = match[2]?.toLowerCase() ?? 'stable';
+    return {
+      numbers: match[1].split('.').map(Number),
+      prereleaseRank: prereleaseRanks[qualifier] ?? prereleaseRanks.dev,
+      prereleaseNumber: Number(match[3] ?? 0)
+    };
+  };
+  const current = parseVersion(currentVersion);
+  const required = parseVersion(requiredVersion);
+  if (!current || !required) {
+    return false;
+  }
+  const length = Math.max(current.numbers.length, required.numbers.length);
+  for (let index = 0; index < length; index++) {
+    const currentPart = current.numbers[index] ?? 0;
+    const requiredPart = required.numbers[index] ?? 0;
+    if (currentPart !== requiredPart) {
+      return currentPart > requiredPart;
+    }
+  }
+  if (current.prereleaseRank !== required.prereleaseRank) {
+    return current.prereleaseRank > required.prereleaseRank;
+  }
+  return current.prereleaseNumber >= required.prereleaseNumber;
 }
 
 /**
