@@ -125,7 +125,7 @@ The examples use PowerShell and a branch named `feature/my-change`. Replace the 
    ```
 
    The list should show the primary folder on `[main]` and the new folder on `[feature/my-change]`. Keep the primary repository in its current location so Git can find the linked worktree.
-4. In VS Code, open a new window and use **File > Open Folder** to open the feature folder listed by Git. Confirm that the status bar shows `feature/my-change`. In the feature window, publish the branch and set its upstream tracking branch.
+4. In VS Code, open a new window and use **File > Open Folder** to open the feature worktree folder listed by Git. Confirm that the status bar shows `feature/my-change`. From this VS Code window, which is opened to the feature worktree rather than the primary worktree on `main`, publish the branch and set its upstream tracking branch.
 
    ```powershell
    git push --set-upstream origin feature/my-change
@@ -172,7 +172,9 @@ For simultaneous testing, give each Local site its own junction and point each o
 
 ### Merge the feature back into `main`
 
-1. **In the feature window**, stop the build watcher and run `git status --short --branch`. Review the changes you intend to merge, including any generated build output. In VS Code's **Source Control** view, use **+** to stage the files you want in the commit, enter a message, and select **Commit**. Staging selects the files for the next commit. Uncommitted changes stay in the feature folder.
+In this procedure, the **feature worktree window** is the VS Code window opened to the feature worktree containing the branch to be merged. The **primary worktree window** is the VS Code window opened to the primary checkout on `main`.
+
+1. **In the feature worktree window**, stop the build watcher and run `git status --short --branch`. Review the changes you intend to merge, including any generated build output. In VS Code's **Source Control** view, use **+** to stage the files you want in the commit, enter a message, and select **Commit**. Staging selects the files for the next commit. Uncommitted changes stay in the feature folder.
 2. Run the relevant build, lint, and [runtime checks](#runtime-verification). Review any files changed by the build and commit the generated changes that belong with the feature. Push the completed feature branch to GitHub before merging it.
 
    ```powershell
@@ -181,7 +183,7 @@ For simultaneous testing, give each Local site its own junction and point each o
    ```
 
    The status should show `feature/my-change...origin/feature/my-change` with no `ahead` or `behind` count. Repeat the commit-and-push cycle at coherent checkpoints during longer work and before ending each development session.
-3. **In the primary window**, confirm that `git status --short --branch` shows `main` with no changed files listed. Run the following commands in order. If either fast-forward fails, check which branch has new commits and reconcile the histories before trying again.
+3. **In the primary worktree window**, confirm that `git status --short --branch` shows `main` with no changed files listed. Run the following commands in order. If either fast-forward fails, check which branch has new commits and reconcile the histories before trying again.
 
    ```powershell
    git fetch origin
@@ -194,14 +196,14 @@ For simultaneous testing, give each Local site its own junction and point each o
 
    After the fast-forward, the log should show both branch names at the same commit and the comparison should print `0 0`. An `[ahead N]` status counts local commits waiting to be pushed to GitHub.
 
-   Follow [Refresh a checkout after a merge](#refresh-a-checkout-after-a-merge) in the primary window.
-4. When ready to update GitHub, run `git push origin main` from the primary window or use **Git: Push** there. After a successful push, `git status --short --branch` should show `## main...origin/main` with no ahead or behind count.
+   Follow [Refresh a checkout after a merge](#refresh-a-checkout-after-a-merge) in the primary worktree window.
+4. When ready to update GitHub, run `git push origin main` from the primary worktree window or use **Git: Push** there. After a successful push, `git status --short --branch` should show `## main...origin/main` with no ahead or behind count.
 5. [Switch the site's junction](#switch-the-local-sites-plugin-junction) back to the primary checkout, verify its target, and run your final checks from `main`.
 
 ### Remove the worktree and branch
 
-1. Confirm the site's junction points to the primary checkout. In the feature window, check `git status --short --branch` and save any uncommitted or untracked files you want to keep. Removing the worktree also removes its local dependencies and other ignored files. Close the feature window.
-2. From the primary window on `main`, run `git log --oneline main..feature/my-change`. Proceed when it prints nothing, which means the feature branch has no commits missing from `main`. Then remove the feature folder and delete its local branch.
+1. Confirm the site's junction points to the primary checkout. In the feature worktree window, check `git status --short --branch` and save any uncommitted or untracked files you want to keep. Removing the worktree also removes its local dependencies and other ignored files. Close the feature worktree window.
+2. From the primary worktree window on `main`, run `git log --oneline main..feature/my-change`. Proceed when it prints nothing, which means the feature branch has no commits missing from `main`. Then remove the feature folder and delete its local branch.
 
    ```powershell
    git worktree remove ..\dynamic-table-blocks-my-change

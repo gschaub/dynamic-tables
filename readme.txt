@@ -2,7 +2,7 @@
 Contributors:      glschaub, myfamilyweb
 Tags:              tables, data table, responsive tables, table block, gutenberg table
 Tested up to:      7.2
-Stable tag:        2.0.1
+Stable tag:        2.0.2
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,6 +42,7 @@ Rather than forcing you to choose between ease of use and technical capability, 
 * Native Gutenberg block — no page builders or external dependencies
 * Spreadsheet-style editing with familiar keyboard navigation
 * Fully responsive tables that preserve alignment across screen sizes
+* Front end user sort, column hide and reorder
 * Structured column data types including rich text, numbers, date/time, checkboxes, links, and site content
 * Inline editing with contextual menus and keyboard shortcuts
 * Import CSV files or restore tables from JSON backups
@@ -77,6 +78,15 @@ Current supported content types include:
 * Highly formatted Site Content (e.g., posts, pages)
 
 Formatting is applied consistently across an entire column while preserving the underlying value.
+
+**Front End Features**
+
+Tables can be optionally rendered as bullet or numbered lists.
+
+Supports the user's ability to:
+* Sort the table data based on a column's values in ascending or decending order
+* Rearrange the column display order, moving them left or right
+* Hide columns
 
 **Responsive by Design**
 
@@ -124,10 +134,10 @@ The technical complexity remains invisible to content editors while providing de
 Dynamic Tables continues to evolve. Planned enhancements include:
 
 * Additional column content types such as buttons, images, and more
-* Continued copy and paste enhancements
+* Additional front-end user interactions including filtering the rows displayed
 * Additional responsive formatting options
+* Continued copy and paste enhancements
 * Integration with WordPress search
-* Front-end sorting and filtering
 * Front-end editing
 * Additional REST API capabilities
 * Connectors and adapters to integrate with data sources and targets outside of the dynamic table
@@ -177,6 +187,12 @@ No. This plugin is free to use. However, we are planning for a premium version o
 * Data may be retained or deleted when the plugin is uninstalled. The default is to retain the data.
 * Reinstallation and activation will make all tables reappear if the data has not been purged.
 
+= Why don't the front end user interaction controls appear? =
+
+User interactions require the environment be on WordPress 7.2 or greater to work. Dynamic tables will continue to work properly on lower versions, but interactivity features will not be available.
+
+Additionally, interactive features must be enabled in the block editor under the Front End menu. These are enabled by default and only available when rendered as a table rather than a list.
+
 == Screenshots ==
 
 1. Create a brand new Dynamic Table block
@@ -191,6 +207,10 @@ No. This plugin is free to use. However, we are planning for a premium version o
 10. Set column width (corresponding configuration is available for rows too)
 
 == Changelog ==
+= 2.0.2 =
+* Refactored front-end rendering to support the WordPress Interactivity API
+* Provide font-end user interactions for sorting, column position movement, and column hiding
+
 = 2.0.1 =
 * Refactor Administration page framework in preparation for new features that will require more complex pages
 * Bump support for WordPress 7.2
