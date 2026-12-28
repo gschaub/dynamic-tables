@@ -23,8 +23,7 @@
 		'wp-rich-text',
 		'wp-theme',
 		'wp-url',
-		'wp-warning',
 		'wp-wordcount'
 	),
-	'version' => '9ad30209a299d4c79a5d'
+	'version' => 'e331962eb1dbdabb6689'
 );
