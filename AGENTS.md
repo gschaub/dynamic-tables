@@ -1,19 +1,11 @@
-# MFWB Gardens WordPress Plugin
-
-## Project status
-
-This repository contains a new WordPress plugin for gardens. The product architecture and garden data model have not been selected yet.
-
-- Keep the initial implementation PHP-first.
-- Do not introduce React, Gutenberg block tooling, Node dependencies, custom database tables, or a release pipeline unless the user explicitly requests them.
-- Do not infer product behavior from the Dynamic Tables plugin; it is a tooling reference, not an architecture template.
+# Dynamic Tables WordPress Plugin
 
 ## Development standards
 
 - For Dynamic Tables worktrees, use `.nvmrc` as the source of truth for local Node.js. GitHub Actions workflow versions apply to release builds.
 - Follow WordPress coding conventions and the repository `phpcs.xml` ruleset.
-- Use the `MFWB\Gardens` namespace for future PHP code unless the user chooses another namespace.
-- Use `mfwb-gardens` as the plugin slug and text domain.
+- Use the `DynamicTableBlocks` root namespace for PHP code.
+- Use `dynamic-table-blocks` as the plugin slug and text domain.
 - Preserve LF line endings.
 - Prefer narrow, reviewable changes and avoid unrelated cleanup.
 - Do not edit generated dependencies under `vendor/`.

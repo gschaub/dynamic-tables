@@ -189,7 +189,7 @@ No. This plugin is free to use. However, we are planning for a premium version o
 
 ### Why don't the front end user interaction controls appear? ###
 
-User interactions require the environment be on WordPress 7.2 or greater to work. Dynamic tables will continue to work properly on lower versions, but interactivity features will not be available
+User interactions require the environment be on WordPress 7.2 or greater to work. Dynamic tables will continue to work properly on lower versions, but interactivity features will not be available.
 
 Additionally, interactive features must be enabled in the block editor under the Front End menu. These are enabled by default and only available when rendered as a table rather than a list.
 
@@ -210,6 +210,7 @@ Additionally, interactive features must be enabled in the block editor under the
 ### 2.0.2 ###
 * Refactored front-end rendering to support the WordPress Interactivity API
 * Provide font-end user interactions for sorting, column position movement, and column hiding
+* Resove a bug with arrow navigation when editing a cell moving to the next block
 
 ### 2.0.1 ###
 * Refactor Administration page framework in preparation for new features that will require more complex pages

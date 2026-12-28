@@ -103,27 +103,6 @@ const buildExternalDataRequest = (cell, column) => {
 };
 
 /**
- * Reset a cell whose external reference no longer resolves.
- *
- * @since    2.0.0
- *
- * This matches the shape produced when a user manually clears a cell while
- * preserving unrelated cell-level attributes such as border settings.
- *
- * @param {Object} cell Cell containing the missing external reference.
- * @return {Object} Empty cell.
- */
-const clearMissingExternalReference = cell => ({
-	...cell,
-	attributes: {
-		...(cell.attributes || {}),
-		value: { indexText: '' },
-	},
-	classes: '',
-	content: '',
-});
-
-/**
  * Returns action object used in signalling a new table has been received
  * from REST service.
  *
@@ -131,6 +110,7 @@ const clearMissingExternalReference = cell => ({
  * @since    1.5.0 Add support for retrieval of external data at hydration time.
  * @since    2.0.0 Updates for schema version 2 and fix bug that caused table to crash when
  *                 post ids, authors, images, etc. are not found
+ * @since    2.0.2 Fix bug that could remove the underlying cell data content
  *
  * @param {number}       table_id                         Identifier key for the table
  * @param {string}       block_table_ref                  Cross reference identified linking table to block within post
@@ -186,7 +166,6 @@ export const receiveTable =
 		});
 
 		let hydratedCells = normalizedCells;
-		let clearedMissingReference = false;
 
 		if (externalColumnTypes.length !== 0) {
 			// Retrieve external data
@@ -199,20 +178,11 @@ export const receiveTable =
 				])
 			);
 
-			// Update cells with external data
+			// Add display data while preserving saved values for unresolved references.
 			hydratedCells = normalizedCells.map(cell => {
-				const cellDetails = externalCellDataByCoordinate.get(`${cell.column_id}:${cell.row_id}`);
-
-				if (!cellDetails) {
-					return cell;
-				}
-
-				if (cellDetails.referenceMissing) {
-					clearedMissingReference = true;
-					return clearMissingExternalReference(cell);
-				}
-
-				const externalData = cellDetails.externalData;
+				const externalData = externalCellDataByCoordinate.get(
+					`${cell.column_id}:${cell.row_id}`
+				)?.externalData;
 
 				if (!externalData) {
 					return cell;
@@ -231,7 +201,7 @@ export const receiveTable =
 			});
 		}
 
-		const receiveAction = dispatch({
+		return dispatch({
 			type: RECEIVE_HYDRATE,
 			tableId: table_id,
 			table: {
@@ -249,20 +219,13 @@ export const receiveTable =
 				cells: hydratedCells,
 			},
 		});
-
-		if (clearedMissingReference && Number(table_id) > 0) {
-			dispatch.updateTableEntity(table_id, undefined, undefined, {
-				history: 'ignore',
-			});
-		}
-
-		return receiveAction;
 	};
 
 /**
  * Lookup and return external data based on column type and attach it the appropriate cells
  *
  * @since    1.5.0
+ * @since    2.0.2 Fix bug that could remove the underlying cell data content
  *
  * @param {Array|Object} externalColumnTypes Array of table row objects
  * @return {Object} Action object
@@ -304,25 +267,10 @@ export const getExternalData = externalColumnTypes => async () => {
 
 				// Retrieve every unique post, grouped by post type.
 				const postResults = await Promise.all(
-					postRequests.map(async ({ postType, postIds }) => {
-						try {
-							return {
-								postType,
-								posts: await lookupPosts(postIds, { postType }),
-								lookupFailed: false,
-							};
-						} catch {
-							return {
-								postType,
-								posts: [],
-								lookupFailed: true,
-							};
-						}
-					})
-				);
-
-				const failedPostTypes = new Set(
-					postResults.filter(({ lookupFailed }) => lookupFailed).map(({ postType }) => postType)
+					postRequests.map(async ({ postType, postIds }) => ({
+						postType,
+						posts: await lookupPosts(postIds, { postType }).catch(() => []),
+					}))
 				);
 
 				const postsByKey = new Map();
@@ -387,20 +335,10 @@ export const getExternalData = externalColumnTypes => async () => {
 					const { cellDetails } = item;
 					const postType = cellDetails.post_type;
 
-					if (failedPostTypes.has(postType)) {
-						return item;
-					}
-
 					const post = postsByKey.get(`${postType}:${cellDetails.post_id}`);
 
 					if (!post) {
-						return {
-							...item,
-							cellDetails: {
-								...cellDetails,
-								referenceMissing: true,
-							},
-						};
+						return item;
 					}
 
 					const authorName = authorsById.get(Number(post.author)) ?? null;

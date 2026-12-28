@@ -210,6 +210,7 @@ Additionally, interactive features must be enabled in the block editor under the
 = 2.0.2 =
 * Refactored front-end rendering to support the WordPress Interactivity API
 * Provide font-end user interactions for sorting, column position movement, and column hiding
+* Resove a bug with arrow navigation when editing a cell moving to the next block
 
 = 2.0.1 =
 * Refactor Administration page framework in preparation for new features that will require more complex pages

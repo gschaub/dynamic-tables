@@ -7308,29 +7308,6 @@ const buildExternalDataRequest = (cell, column) => {
 };
 
 /**
- * Reset a cell whose external reference no longer resolves.
- *
- * @since    2.0.0
- *
- * This matches the shape produced when a user manually clears a cell while
- * preserving unrelated cell-level attributes such as border settings.
- *
- * @param {Object} cell Cell containing the missing external reference.
- * @return {Object} Empty cell.
- */
-const clearMissingExternalReference = cell => ({
-  ...cell,
-  attributes: {
-    ...(cell.attributes || {}),
-    value: {
-      indexText: ''
-    }
-  },
-  classes: '',
-  content: ''
-});
-
-/**
  * Returns action object used in signalling a new table has been received
  * from REST service.
  *
@@ -7338,6 +7315,7 @@ const clearMissingExternalReference = cell => ({
  * @since    1.5.0 Add support for retrieval of external data at hydration time.
  * @since    2.0.0 Updates for schema version 2 and fix bug that caused table to crash when
  *                 post ids, authors, images, etc. are not found
+ * @since    2.0.2 Fix bug that could remove the underlying cell data content
  *
  * @param {number}       table_id                         Identifier key for the table
  * @param {string}       block_table_ref                  Cross reference identified linking table to block within post
@@ -7376,7 +7354,6 @@ const receiveTable = (table_id, block_table_ref, table_type, table_status, post_
     });
   });
   let hydratedCells = normalizedCells;
-  let clearedMissingReference = false;
   if (externalColumnTypes.length !== 0) {
     // Retrieve external data
     const updatedExternalColumnTypes = await dispatch.getExternalData(externalColumnTypes);
@@ -7384,17 +7361,9 @@ const receiveTable = (table_id, block_table_ref, table_type, table_status, post_
       cellDetails
     }) => [`${cellDetails.column_id}:${cellDetails.row_id}`, cellDetails]));
 
-    // Update cells with external data
+    // Add display data while preserving saved values for unresolved references.
     hydratedCells = normalizedCells.map(cell => {
-      const cellDetails = externalCellDataByCoordinate.get(`${cell.column_id}:${cell.row_id}`);
-      if (!cellDetails) {
-        return cell;
-      }
-      if (cellDetails.referenceMissing) {
-        clearedMissingReference = true;
-        return clearMissingExternalReference(cell);
-      }
-      const externalData = cellDetails.externalData;
+      const externalData = externalCellDataByCoordinate.get(`${cell.column_id}:${cell.row_id}`)?.externalData;
       if (!externalData) {
         return cell;
       }
@@ -7410,7 +7379,7 @@ const receiveTable = (table_id, block_table_ref, table_type, table_status, post_
       };
     });
   }
-  const receiveAction = dispatch({
+  return dispatch({
     type: RECEIVE_HYDRATE,
     tableId: table_id,
     table: {
@@ -7428,18 +7397,13 @@ const receiveTable = (table_id, block_table_ref, table_type, table_status, post_
       cells: hydratedCells
     }
   });
-  if (clearedMissingReference && Number(table_id) > 0) {
-    dispatch.updateTableEntity(table_id, undefined, undefined, {
-      history: 'ignore'
-    });
-  }
-  return receiveAction;
 };
 
 /**
  * Lookup and return external data based on column type and attach it the appropriate cells
  *
  * @since    1.5.0
+ * @since    2.0.2 Fix bug that could remove the underlying cell data content
  *
  * @param {Array|Object} externalColumnTypes Array of table row objects
  * @return {Object} Action object
@@ -7474,28 +7438,12 @@ const getExternalData = externalColumnTypes => async () => {
           const postResults = await Promise.all(postRequests.map(async ({
             postType,
             postIds
-          }) => {
-            try {
-              return {
-                postType,
-                posts: await (0,_get_external_data__WEBPACK_IMPORTED_MODULE_7__.lookupPosts)(postIds, {
-                  postType
-                }),
-                lookupFailed: false
-              };
-            } catch {
-              return {
-                postType,
-                posts: [],
-                lookupFailed: true
-              };
-            }
-          }));
-          const failedPostTypes = new Set(postResults.filter(({
-            lookupFailed
-          }) => lookupFailed).map(({
-            postType
-          }) => postType));
+          }) => ({
+            postType,
+            posts: await (0,_get_external_data__WEBPACK_IMPORTED_MODULE_7__.lookupPosts)(postIds, {
+              postType
+            }).catch(() => [])
+          })));
           const postsByKey = new Map();
           postResults.forEach(({
             postType,
@@ -7554,18 +7502,9 @@ const getExternalData = externalColumnTypes => async () => {
               cellDetails
             } = item;
             const postType = cellDetails.post_type;
-            if (failedPostTypes.has(postType)) {
-              return item;
-            }
             const post = postsByKey.get(`${postType}:${cellDetails.post_id}`);
             if (!post) {
-              return {
-                ...item,
-                cellDetails: {
-                  ...cellDetails,
-                  referenceMissing: true
-                }
-              };
+              return item;
             }
             const authorName = authorsById.get(Number(post.author)) ?? null;
             const image = imagesByKey.get(`${cellDetails.image_size}:${post.featured_media}`) ?? null;
@@ -12496,6 +12435,7 @@ function Edit(props) {
    * @since 1.4.5 - Add support for standard keyboard undo/redo shortcuts
    * @since 1.4.9 - Enter key (but not alt/enter) ends edit mode for RichText
    * @since 2.0.0 - Preserve native RichText caret movement within cells
+   * @since 2.0.2 - Fix arrow keys an event propogation race condition and navigating unreliably
    *
    * @param {Object} event onKeyDown event
    * @return {void}
@@ -12527,6 +12467,10 @@ function Edit(props) {
       const isNumberEditor = ['number', 'integer', 'percent', 'currency'].includes(editTargetInputType) || ['numeric', 'decimal'].includes(editTargetInputMode);
       const isDateTimeEditor = ['date', 'time', 'datetime-local'].includes(editTargetInputType);
       if (cellClipboard.inUse) resetCellClipboard();
+      if (isPrimaryKeyOnly && !event.isComposing && !event.nativeEvent?.isComposing && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && (isGeneralContentEditor || isDateTimeEditor || isNumberEditor)) {
+        // Keep arrows in the cell while allowing the browser's default behavior.
+        event.stopPropagation();
+      }
       const isRichTextArrowKey = isGeneralContentEditor && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key);
       if (isRichTextArrowKey) {
         /*

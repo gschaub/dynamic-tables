@@ -2726,6 +2726,7 @@ export default function Edit(props) {
 	 * @since 1.4.5 - Add support for standard keyboard undo/redo shortcuts
 	 * @since 1.4.9 - Enter key (but not alt/enter) ends edit mode for RichText
 	 * @since 2.0.0 - Preserve native RichText caret movement within cells
+	 * @since 2.0.2 - Fix arrow keys an event propogation race condition and navigating unreliably
 	 *
 	 * @param {Object} event onKeyDown event
 	 * @return {void}
@@ -2765,6 +2766,17 @@ export default function Edit(props) {
 				['numeric', 'decimal'].includes(editTargetInputMode);
 			const isDateTimeEditor = ['date', 'time', 'datetime-local'].includes(editTargetInputType);
 			if (cellClipboard.inUse) resetCellClipboard();
+
+			if (
+				isPrimaryKeyOnly &&
+				!event.isComposing &&
+				!event.nativeEvent?.isComposing &&
+				(event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
+				(isGeneralContentEditor || isDateTimeEditor || isNumberEditor)
+			) {
+				// Keep arrows in the cell while allowing the browser's default behavior.
+				event.stopPropagation();
+			}
 
 			const isRichTextArrowKey =
 				isGeneralContentEditor &&
