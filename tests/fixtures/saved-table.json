@@ -1,0 +1,14 @@
+{
+  "id": 0,
+  "header": {
+    "table_type": "local",
+    "status": "saved",
+    "table_name": "Dynamic Tables collection regression",
+    "table_administrative_description": "Synthetic test data",
+    "attributes": {},
+    "classes": ""
+  },
+  "rows": [{"row_id": 1, "row_ref": 1, "attributes": {}, "classes": ""}],
+  "columns": [{"column_id": 1, "column_ref": 1, "column_name": "Example column", "attributes": {}, "classes": ""}],
+  "cells": [{"row_id": 1, "column_id": 1, "content": "Regression cell", "attributes": {}, "classes": ""}]
+}

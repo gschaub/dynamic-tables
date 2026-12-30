@@ -64,15 +64,6 @@ class PersistTableData {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @var array
-	 */
-	private array $query_result = array();
-
-	/**
-	 * Query result from a specific database SELECT query
-	 *
-	 * @since 1.0.0
-	 *
 	 * @var string
 	 */
 	private string $delete_result = '';
@@ -103,7 +94,7 @@ class PersistTableData {
 	 * @since 1.0.0
 	 *
 	 * @param bool $return_collection   Return multiple result rows (True) vs. a single row (false)
-	 * @return array Squery_result.      wpdb return array indexed from 0, or null on failure
+	 * @return array|false Rows on success, or false when the query fails.
 	 */
 	protected function get_table_data( $return_collection = false ) {
 		global $wpdb;
@@ -120,32 +111,23 @@ class PersistTableData {
 		}
 		$query  .= $query_string;
 		$prepare = $wpdb->prepare( $query, $args );
-
-		if ( $return_collection ) {
-			try {
-				$db_return = $wpdb->get_results( $prepare, ARRAY_A );
-				if ( $db_return ) {
-					$this->query_result = $db_return;
-				} else {
-					$this->query_result = array();
-				}
-			} catch ( \Exception $e ) {
-				$this->query_result = array();
-			}
-		} else {
-			try {
-				$db_return = $wpdb->get_row( $prepare, ARRAY_A );
-				if ( $db_return ) {
-					$this->query_result = $db_return;
-				} else {
-					$this->query_result = array();
-				}
-			} catch ( \Exception $e ) {
-				$this->query_result = array();
-			}
+		if ( ! is_string( $prepare ) || '' === $prepare ) {
+			return false;
 		}
 
-		return $this->query_result;
+		try {
+			$db_return = $return_collection
+				? $wpdb->get_results( $prepare, ARRAY_A )
+				: $wpdb->get_row( $prepare, ARRAY_A );
+		} catch ( \Exception $e ) {
+			return false;
+		}
+
+		if ( '' !== $wpdb->last_error ) {
+			return false;
+		}
+
+		return $db_return ?? array();
 	}
 
 	/**

@@ -72,6 +72,10 @@ Verify that the executable is available with:
 vendor\bin\phpcs.bat --version
 ```
 
+## Automated regression tests
+
+Run the [collection regression suite](tests/README.md) for local database and controller checks and for HTTP checks against an authorized WordPress test environment.
+
 ## What works without WordPress
 
 The following activities are checkout-local after dependencies are installed:

@@ -181,15 +181,7 @@ class Dynamic_Tables_REST_Controller extends \WP_REST_Controller {
 		$query_args = $this->prepare_items_query( $args, $request );
 		$query_result = get_tables( true, $query_args );
 
-		if ( is_wp_error( $query_result ) && $query_result->get_error_code() === 500 ) {
-			return $error_retrieval;
-		}
-
 		if ( is_wp_error( $query_result ) ) {
-			return $error_retrieval;
-		}
-
-		if ( empty( $query_result ) ) {
 			return $error_retrieval;
 		}
 
