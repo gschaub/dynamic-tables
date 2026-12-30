@@ -1,0 +1,11 @@
+{
+  "name": "dtbk-reference-browser",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "run": "node run.cjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}

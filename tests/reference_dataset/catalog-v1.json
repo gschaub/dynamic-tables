@@ -1,0 +1,133 @@
+{
+  "dataset": "northbank-tool-library",
+  "version": 1,
+  "locale": "en_US",
+  "timezone": "UTC",
+  "documents": [
+    {"key": "stock-room", "type": "post", "title": "From the Northbank stock room", "body": "See which kits are available and when the next maintenance check is due.", "blocks": [{"table": "stock"}]},
+    {"key": "workshop-calendar", "type": "page", "title": "Northbank workshop calendar", "body": "Short workshops help members get comfortable with the shared tools.", "blocks": [{"table": "sessions"}, {"synced": "closing-pattern"}]},
+    {"key": "tool-care", "type": "page", "title": "Tool care at Northbank", "body": "Wipe handles with a dry cloth, check moving parts and report loose fittings.", "blocks": [{"synced": "closing-pattern"}]},
+    {"key": "loan-handbook", "type": "post", "title": "Borrowing and returning tools", "body": "Bring the kit case back with each numbered accessory in its own slot.", "blocks": []},
+    {"key": "forms-and-fees", "type": "page", "title": "Deposits, forms and closing steps", "body": "These examples show the deposits, checkboxes and closing instructions members see.", "blocks": [{"table": "fees"}, {"table": "kit-checks"}, {"table": "supplies"}, {"table": "closing-steps"}]},
+    {"key": "editor-lab", "type": "page", "title": "Fixture editor lab", "body": "Scratch page for an intentionally empty one-cell table. Use disposable copies for changes.", "blocks": [{"table": "minimum"}], "regression_only": true},
+    {"key": "orientation-post", "type": "post", "title": "First visit to the tool library", "body": "Start at the service desk and ask for a short tour.", "blocks": [], "regression_only": true},
+    {"key": "orientation-page", "type": "page", "title": "Member orientation for volunteers", "body": "Use the orientation pattern during the first visit.", "blocks": [], "regression_only": true},
+    {"key": "closing-pattern", "type": "wp_block", "sync": "synced", "title": "Northbank closing reminder", "blocks": [{"table": "closing-reminder"}]},
+    {"key": "orientation-pattern", "type": "wp_block", "sync": "unsynced", "title": "Northbank orientation card", "blocks": [{"table": "orientation-card"}]}
+  ],
+  "tables": [
+    {
+      "key": "stock", "owner": "stock-room", "title": "Kits and availability", "header": true, "mode": "table", "interactive": true,
+      "attributes": {"bandedRows": true, "headerRowSticky": true, "allowHorizontalScroll": true, "hideTitle": false},
+      "columns": [
+        {"key": "kit", "label": "Kit", "type": "general", "attributes": {"isFixedLeftColumnGroup": true}},
+        {"key": "available", "label": "Available", "type": "number", "format": "integer"},
+        {"key": "deposit", "label": "Deposit", "type": "number", "format": "currency", "options": {"bracketNegative": true, "redNegative": true}},
+        {"key": "fill", "label": "Utilization", "type": "number", "format": "percent", "options": {"decimalPlaces": 1}},
+        {"key": "due", "label": "Next check", "type": "date-time", "format": "date"},
+        {"key": "ready", "label": "Ready", "type": "checkbox", "format": "standard", "options": {"hideIfEmpty": true}},
+        {"key": "guide", "label": "Guide", "type": "post", "format": "link", "attributes": {"disableForPhone": true}}
+      ],
+      "rows": [
+        {"key": "drill", "values": ["Kit 3 – Cordless drill", "2", "25.00", "0.75", "2028-02-29", true, {"document": "tool-care"}]},
+        {"key": "saw", "values": ["Kit 1 – Hand saw", "0", "0", "0", "2028-03-01", false, {"document": "loan-handbook"}]},
+        {"key": "router", "values": ["Kit 5 – Trim router", null, null, null, null, null, null]},
+        {"key": "bench", "values": ["Kit 2 – Folding bench", "2", "20", "1", "2028-02-28", true, {"document": "tool-care"}]},
+        {"key": "ladder", "values": ["Kit 4 – Step ladder", "-1", "-5.50", "0.125", "2028-03-02", false, null]},
+        {"key": "sander", "values": ["Kit 6 – Abrasive sheets", "1200", "1.50", "0.05", "2028-02-27", true, {"document": "loan-handbook"}]}
+      ]
+    },
+    {
+      "key": "sessions", "owner": "workshop-calendar", "title": "Workshop times and booking", "header": true, "mode": "table", "interactive": false,
+      "columns": [
+        {"key": "session", "label": "Session", "type": "general"},
+        {"key": "opens", "label": "Doors open", "type": "date-time", "format": "time"},
+        {"key": "starts", "label": "Starts", "type": "date-time", "format": "datetime-local"},
+        {"key": "reserve", "label": "Reserve", "type": "link"},
+        {"key": "prep", "label": "Prepare", "type": "post", "format": "narrow"},
+        {"key": "read", "label": "Read next", "type": "post", "format": "wide"}
+      ],
+      "rows": [
+        {"key": "safety", "values": [{"emphasis": "Shop safety orientation"}, "00:00", "2028-02-29T00:15", {"document": "loan-handbook", "label": "Read booking instructions", "new_tab": true}, {"document": "tool-care"}, {"document": "loan-handbook"}]},
+        {"key": "workbench", "values": ["Build a folding workbench", "13:30", "2028-03-01T14:00", {"document": "tool-care", "label": "View preparation checklist"}, {"document": "loan-handbook"}, null]},
+        {"key": "open-shop", "values": ["Open shop: time to be announced", "23:59", null, {"label": "Bookings open soon"}, null, {"document": "tool-care"}]}
+      ]
+    },
+    {
+      "key": "fees", "owner": "forms-and-fees", "title": "Deposit adjustments", "header": true, "mode": "table", "interactive": true,
+      "columns": [
+        {"key": "change", "label": "Adjustment", "type": "general"},
+        {"key": "weight", "label": "Weight kg", "type": "number", "format": "number", "options": {"decimalPlaces": 3}},
+        {"key": "deposit", "label": "Deposit USD", "type": "number", "format": "currency", "options": {"bracketNegative": true}},
+        {"key": "share", "label": "Share", "type": "number", "format": "percent", "options": {"decimalPlaces": 1}}
+      ],
+      "rows": [
+        {"key": "ordinary", "values": ["Calibrated kit", "12.500", "1250.50", "0.125"]},
+        {"key": "credit", "values": ["Return credit", "-0.125", "-12.50", "0"]},
+        {"key": "renewal", "values": ["Renewal waiver", "0", "0", "1"]},
+        {"key": "range", "values": ["Large annual inventory example", "1234567.875", null, null]}
+      ]
+    },
+    {
+      "key": "kit-checks", "owner": "forms-and-fees", "title": "Verify the returned kit", "header": true, "mode": "table", "interactive": true,
+      "columns": [
+        {"key": "kit", "label": "Kit or supply", "type": "general"},
+        {"key": "labelled", "label": "Label attached", "type": "checkbox", "format": "standard"},
+        {"key": "charge", "label": "Battery charged", "type": "checkbox", "format": "toggle"},
+        {"key": "checked", "label": "Inspected", "type": "checkbox", "format": "icon"},
+        {"key": "complete", "label": "All parts present", "type": "checkbox", "format": "freeform", "options": {"hideIfEmpty": true}}
+      ],
+      "rows": [
+        {"key": "drill", "values": ["Drill case", true, true, false, true]},
+        {"key": "saw", "values": ["Hand saw", true, null, true, false]},
+        {"key": "sandpaper", "values": ["Sandpaper bundle", null, false, null, null]}
+      ]
+    },
+    {
+      "key": "supplies", "owner": "forms-and-fees", "title": "Supplies to bring", "header": false, "mode": "ul", "interactive": false,
+      "columns": [{"key": "supply", "label": "Supply", "type": "general"}],
+      "rows": [{"key": "glasses", "values": ["Safety glasses"]}, {"key": "tape", "values": ["Measuring tape"]}, {"key": "notes", "values": ["Pencil and notepad"]}]
+    },
+    {
+      "key": "closing-steps", "owner": "forms-and-fees", "title": "End-of-shift steps", "header": false, "mode": "ol", "interactive": false,
+      "columns": [{"key": "step", "label": "Step", "type": "general"}, {"key": "details", "label": "Detail", "type": "general"}],
+      "rows": [
+        {"key": "count", "values": ["Count the accessories", "Use the numbered insert inside each case."]},
+        {"key": "tidy", "values": ["Clear the workbench", "Return shared supplies to the marked shelves."]},
+        {"key": "sign", "values": ["Sign the shift log", "Record any missing items for the next volunteer."]}
+      ]
+    },
+    {
+      "key": "closing-reminder", "owner": "closing-pattern", "title": "Shared closing reminder", "header": true, "mode": "table", "interactive": false,
+      "columns": [{"key": "task", "label": "Task", "type": "general"}, {"key": "done", "label": "Confirmed", "type": "checkbox", "format": "standard"}],
+      "rows": [{"key": "power", "values": ["Switch off the bench lights", false]}, {"key": "keys", "values": ["Return the cabinet key", false]}]
+    },
+    {
+      "key": "orientation-card", "owner": "orientation-pattern", "title": "Orientation checklist", "header": true, "mode": "table", "interactive": false,
+      "columns": [{"key": "stop", "label": "Stop", "type": "general"}, {"key": "note", "label": "What to cover", "type": "general"}],
+      "rows": [{"key": "desk", "values": ["Service desk", "Show how to sign a tool out."]}, {"key": "shelves", "values": ["Return shelves", "Point out the missing-parts tray."]}]
+    },
+    {
+      "key": "minimum", "owner": "editor-lab", "title": "Blank one-cell table", "header": false, "mode": "table", "interactive": false,
+      "columns": [{"key": "note", "label": "Note", "type": "general"}],
+      "rows": [{"key": "blank", "values": [""]}]
+    }
+  ],
+  "expected": {
+    "shapes": {"stock": [7, 7], "sessions": [4, 6], "fees": [5, 4], "kit-checks": [4, 5], "supplies": [3, 1], "closing-steps": [3, 2], "closing-reminder": [3, 2], "orientation-card": [3, 2], "minimum": [1, 1]},
+    "sort": {
+      "table": "stock", "column": "available",
+      "ascending": ["ladder", "saw", "drill", "bench", "sander", "router"],
+      "descending": ["sander", "drill", "bench", "saw", "ladder", "router"]
+    },
+    "numeric_render": [
+      {"table": "fees", "row": "ordinary", "column": "deposit", "raw": "1250.50", "text": "$1,250.50"},
+      {"table": "fees", "row": "credit", "column": "deposit", "raw": "-12.50", "text": "($12.50)"},
+      {"table": "fees", "row": "ordinary", "column": "share", "raw": "0.125", "text": "12.5%"},
+      {"table": "stock", "row": "saw", "column": "available", "raw": "0", "text": "0"},
+      {"table": "stock", "row": "router", "column": "available", "raw": null, "text": ""}
+    ],
+    "synced_hosts": ["workshop-calendar", "tool-care"],
+    "unsynced_hosts": ["orientation-post", "orientation-page"]
+  }
+}

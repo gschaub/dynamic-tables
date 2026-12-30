@@ -1,0 +1,16 @@
+{
+  "role": "dtbk_fixture_operator",
+  "writer": [
+    "read",
+    "edit_posts",
+    "edit_pages",
+    "publish_posts",
+    "publish_pages",
+    "edit_published_posts",
+    "edit_published_pages"
+  ],
+  "browser_cleanup": [
+    "delete_posts",
+    "delete_published_posts"
+  ]
+}

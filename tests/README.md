@@ -16,6 +16,8 @@ Expect seven `PASS` lines and exit code 0. The production persistence code, tabl
 
 ## Live WordPress checks
 
+The [Northbank release acceptance suite](reference_dataset/README.md#mandatory-persisted-cell-integrity-checks) includes the fourteen browser checks and mandatory persisted cell integrity verification. Run the local number-format coverage with `php tests/render-number.php` with PHP Intl enabled.
+
 Requires Python 3.10 or later, an authorized single-site WordPress test environment with the candidate plugin active and no existing Dynamic Tables fixtures, and an ordinary author test account that can create and delete its own draft and table. Use a quiet test environment during the run. Use the site's canonical URL, including any installation subdirectory. The runner needs direct access to the site. Use HTTPS except where the approved isolated test environment explicitly allows HTTP.
 
 Supply a protected JSON file with string fields `username` and `password`, or pipe that JSON from an authorized secret provider using `--credentials -`. Keep the file outside the checkout and supply its path at runtime. The test keeps the session cookies and REST nonce in memory.
