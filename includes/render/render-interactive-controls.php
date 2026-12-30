@@ -412,6 +412,7 @@ function render_interactive_column_menu() {
 								class="grid-control__column-submenu-checkbox-input"
 								data-dtbk-column-action="hide"
 								data-wp-bind--checked="state.isCurrentColumnHidden"
+								data-wp-bind--disabled="state.isLastVisibleColumn"
 								data-wp-on--change="actions.toggleColumnHidden"
 							/>
 							<span>

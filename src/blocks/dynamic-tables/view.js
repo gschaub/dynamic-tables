@@ -208,6 +208,12 @@ const { state } = store('dtbk-tables', {
 				columnRef => String(columnRef) === currentColumnRef
 			);
 		},
+		get isLastVisibleColumn() {
+			const { column } = getContext();
+			const visibleColumns = state.visibleColumns;
+
+			return visibleColumns.length === 1 && getColumnRef(visibleColumns[0]) === getColumnRef(column);
+		},
 		get rowCells() {
 			const { row } = getContext();
 			if (!row) {
@@ -338,19 +344,22 @@ const { state } = store('dtbk-tables', {
 				return;
 			}
 
+			const checkbox = event.currentTarget;
+			if (checkbox.checked && state.isLastVisibleColumn) {
+				checkbox.checked = false;
+				return;
+			}
+
 			const currentColumnRef = getColumnRef(column);
 			const hiddenColumnRefs = new Set((columnView.hiddenColumnRefs ?? []).map(String));
 
-			if (event.currentTarget.checked) {
+			if (checkbox.checked) {
 				hiddenColumnRefs.add(currentColumnRef);
 			} else {
 				hiddenColumnRefs.delete(currentColumnRef);
 			}
 
-			if (
-				event.currentTarget.checked &&
-				String(columnView.sort?.columnRef ?? '') === currentColumnRef
-			) {
+			if (checkbox.checked && String(columnView.sort?.columnRef ?? '') === currentColumnRef) {
 				columnView.sort = {
 					columnRef: null,
 					direction: null,

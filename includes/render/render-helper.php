@@ -883,7 +883,7 @@ function format_display_number( $cell ) {
 		$integer_pattern = '¤' . $integer_pattern;
 	}
 
-	$number_positive_pattern = $decimal_pattern ? $integer_pattern . '.' . $decimal_pattern : $integer_pattern;
+	$number_positive_pattern = '' !== $decimal_pattern ? $integer_pattern . '.' . $decimal_pattern : $integer_pattern;
 
 	if ( $number_format === 'percent' ) {
 		$number_positive_pattern .= '%';
