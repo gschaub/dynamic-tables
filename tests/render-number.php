@@ -58,7 +58,9 @@ foreach ( $cases as list( $format, $raw, $places, $expected ) ) {
 		)
 	);
 	if ( $expected !== $actual ) {
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CLI-only diagnostic.
+		// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- CLI-only diagnostic.
 		throw new RuntimeException( "Expected '$expected' for '$raw' in $format format with $places decimal places, got '$actual'." );
 	}
 }
+
+echo "PASS number format matrix\n";

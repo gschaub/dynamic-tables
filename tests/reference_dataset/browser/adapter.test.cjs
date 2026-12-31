@@ -2,6 +2,11 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { positiveID, safeURL, grid, expectTextList } = require('./front.cjs');
 const { serializedReferences, cellContent, structureAction } = require('./editor.cjs');
+const runDOM = process.env.DTBK_BROWSER_DOM === '1' || Boolean(process.env.DTBK_BROWSER_CHANNEL);
+const browserOptions = {
+	channel: process.env.DTBK_BROWSER_CHANNEL || undefined,
+	headless: process.env.DTBK_BROWSER_HEADED !== '1',
+};
 
 test('restricts navigation to the configured WordPress origin', () => {
 	assert.equal(safeURL('https://fixtures.invalid/wp/', 'wp-login.php'), 'https://fixtures.invalid/wp/wp-login.php');
@@ -26,9 +31,9 @@ test('checks a cell value by stable coordinates rather than visual position', ()
 	assert.throws(() => cellContent(record, 2, 1));
 });
 
-test('browser DOM tracks visible grid changes', { skip: !process.env.DTBK_BROWSER_CHANNEL }, async () => {
+test('browser DOM tracks visible grid changes', { skip: !runDOM }, async () => {
 	const { chromium } = require('playwright');
-	const browser = await chromium.launch({ channel: process.env.DTBK_BROWSER_CHANNEL });
+	const browser = await chromium.launch(browserOptions);
 	try {
 		const page = await browser.newPage();
 		await page.setContent('<div id="dtbk-table-12-grid" role="table"><div id="row"><span>Kit</span><span>Deposit</span></div>' +
@@ -42,9 +47,9 @@ test('browser DOM tracks visible grid changes', { skip: !process.env.DTBK_BROWSE
 });
 
 test('structure actions use the controlled menu and ignore shortcut text',
-	{ skip: !process.env.DTBK_BROWSER_CHANNEL }, async () => {
+	{ skip: !runDOM }, async () => {
 		const { chromium } = require('playwright');
-		const browser = await chromium.launch({ channel: process.env.DTBK_BROWSER_CHANNEL });
+		const browser = await chromium.launch(browserOptions);
 		try {
 			const page = await browser.newPage();
 			await page.setContent('<iframe title="Editor canvas"></iframe>');

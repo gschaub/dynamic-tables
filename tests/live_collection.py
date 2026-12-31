@@ -117,6 +117,8 @@ def run(site, credentials):
     print("PASS anonymous collection denied (401)")
 
     site.login(credentials["username"], credentials["password"])
+    account = expect(site.rest("/wp/v2/users/me", query={"context": "edit"}), 200, "Identify test author")
+    require(account.get("roles") == ["author"], "Use an ordinary Author for the blank collection test")
     expect(site.rest(TABLES, nonce="invalid"), 403, "Invalid REST nonce", "rest_cookie_invalid_nonce")
     print("PASS collection denied with invalid REST nonce (403)")
 

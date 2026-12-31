@@ -115,6 +115,15 @@ $cases = array(
 	},
 );
 
+$selected = $argv[1] ?? null;
+if ( count( $argv ) > 2 || ( null !== $selected && ! isset( $cases[ $selected ] ) ) ) {
+	fwrite( STDERR, "Choose a known collection case or omit it to run all cases.\n" );
+	exit( 2 );
+}
+if ( null !== $selected ) {
+	$cases = array( $selected => $cases[ $selected ] );
+}
+
 $failures = 0;
 foreach ( $cases as $name => $run ) {
 	try {

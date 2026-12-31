@@ -17,6 +17,7 @@ yarn-error.log*
 
 # dotenv environment variables file
 .env
+__pycache__/
 
 # Coverage directory used by tools like istanbul
 coverage

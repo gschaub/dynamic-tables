@@ -65,6 +65,8 @@ The receipt belongs in a private directory outside the checkout and the site's r
 
 ### Run the browser adapter
 
+Use the [application test runner](../README.md#list-and-run-tests) for named tests, full regression, and headed debugging. The commands below also serve the existing managed runner.
+
 Install the pinned browser dependency with `npm ci --ignore-scripts` in `tests/reference_dataset/browser`. Use the existing project Node version and a compatible approved browser. Supply `--channel chrome` or `--channel msedge` for an installed browser, or provision Chromium for the pinned Playwright version on the runner. Use the same site and verified receipt. A public front-end pass uses an anonymous in-memory browser and makes no writes:
 
 ~~~sh

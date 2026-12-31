@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "fixture": "northbank-tool-library-v1",
+  "negative_paths": [
+    "attributes.value.options",
+    "attributes.value.canonical",
+    "attributes.value.refs",
+    "attributes.value.meta"
+  ],
+  "required_profiles": ["local", "managed-regression"],
+  "suites": {
+    "php": {
+      "requires": "PHP CLI 8.1+, PDO SQLite, Intl",
+      "tests": {
+        "php.collection.empty": ["collection", "empty saved collection"],
+        "php.collection.populated": ["collection", "populated saved collection"],
+        "php.collection.filter": ["collection", "filter excludes existing saved table"],
+        "php.collection.permissions": ["collection", "unauthorized requests do not query the database"],
+        "php.collection.related-row-error": ["collection", "real related-row query error stays a 500"],
+        "php.collection.query-error": ["collection", "real collection query error stays a 500"],
+        "php.collection.exception": ["collection", "thrown database error stays a 500"],
+        "php.number-formats": ["render-number", "number format matrix"]
+      }
+    },
+    "fixtures": {
+      "requires": "Python 3.10+, synthetic catalog and in-memory writer",
+      "tests": {
+        "fixture.plan.profiles": "test_plan.ReferencePlanTest.test_catalog_profiles",
+        "fixture.plan.bindings": "test_plan.ReferencePlanTest.test_payloads_use_runtime_ids_and_safe_anchors",
+        "fixture.plan.stable-refs": "test_plan.ReferencePlanTest.test_coordinate_refs_survive_reordering",
+        "fixture.plan.invalid-data": "test_plan.ReferencePlanTest.test_rejects_incorrect_data_and_mistyped_bindings",
+        "fixture.plan.readback": "test_plan.ReferencePlanTest.test_persisted_values_and_references_detect_drift",
+        "fixture.seed.retry": "test_seed.WriterTest.test_read_only_preview_then_seed_verify_and_noop_retry",
+        "fixture.seed.lost-response": "test_seed.WriterTest.test_retries_recover_lost_responses_without_duplicate_objects",
+        "fixture.seed.foreign-object": "test_seed.WriterTest.test_unowned_slug_or_table_reference_is_a_conflict",
+        "fixture.seed.drift": "test_seed.WriterTest.test_existing_document_or_table_drift_is_not_overwritten",
+        "fixture.seed.block-relationship": "test_seed.WriterTest.test_document_block_relationship_changes_abort_even_for_owner",
+        "fixture.seed.receipt-lock": "test_seed.WriterTest.test_receipt_is_bound_to_site_and_one_mutating_process"
+      }
+    },
+    "node": {
+      "requires": "Node matching .nvmrc and locked Playwright with installed browser",
+      "tests": {
+        "node.adapter.origin": ["adapter", "restricts navigation to the configured WordPress origin"],
+        "node.adapter.references": ["adapter", "extracts dynamic and synced references even inside a serialized group"],
+        "node.adapter.stable-coordinates": ["adapter", "checks a cell value by stable coordinates rather than visual position"],
+        "node.adapter.grid": ["adapter", "browser DOM tracks visible grid changes"],
+        "node.adapter.structure-menu": ["adapter", "structure actions use the controlled menu and ignore shortcut text"],
+        "node.integrity.index-text-loss": ["integrity", "catches indexText-only loss without using the unchanged rendered content"],
+        "node.integrity.cell-drift": ["integrity", "distinguishes missing cells, legitimate empty strings, extra keys and nested type drift by stable references"],
+        "node.integrity.final-reread": ["integrity", "a final reread detects a mutation made after initial verification"]
+      }
+    },
+    "collection-rest": {
+      "requires": "Blank disposable single-site WordPress with candidate active; ordinary Author",
+      "tests": {
+        "rest.collection.lifecycle": [
+          "anonymous collection denied",
+          "collection denied with invalid REST nonce",
+          "empty saved collection",
+          "table creation",
+          "non-empty saved collection",
+          "filtered collection with no matches",
+          "single-table retrieval",
+          "collection empty again after cleanup"
+        ]
+      }
+    },
+    "browser": {
+      "requires": "Separate disposable WordPress 7.2 Northbank regression site with candidate active, verified seed receipt, distinct fixture operator and Author, and locked Playwright",
+      "tests": {
+        "browser.public.anonymous": "anonymous API denies collection",
+        "browser.public.stock": "stock sort, hide, reorder and reset",
+        "browser.public.last-column": "last stock column stays visible",
+        "browser.public.formats": "formatted cells, lists and independent table view",
+        "browser.public.percent": "fractional percent renders with configured precision",
+        "browser.public.synced": "synced public views use the same table",
+        "browser.public.phone": "stock remains usable at phone width",
+        "browser.editor.author-isolation": "author cannot edit fixture-owned page",
+        "browser.editor.ownership": "cross-post copies and reference-protected deletion",
+        "browser.editor.lifecycle": "create, edit, persist, move, duplicate, undo and delete",
+        "browser.editor.bounds": "upper-bound row and column creation",
+        "browser.editor.synced": "synced source updates both consumers",
+        "browser.editor.unsynced": "unsynced insertions and edits are independent",
+        "browser.editor.cleanup": "delete only owned browser scratch objects",
+        "integrity.before-functional": "before-functional",
+        "integrity.typed-format-save": "typed-format-save",
+        "integrity.negative-index-text-only": "negative-index-text-only",
+        "integrity.typed-structural-save": "typed-structural-save",
+        "integrity.before-cleanup": "before-cleanup"
+      },
+      "stateful_group": "browser-regression"
+    }
+  }
+}

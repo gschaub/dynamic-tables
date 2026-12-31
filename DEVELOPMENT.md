@@ -76,6 +76,8 @@ vendor\bin\phpcs.bat --version
 
 Run the [collection regression suite](tests/README.md) for local database and controller checks and for HTTP checks against an authorized WordPress test environment.
 
+The [test runner guide](tests/README.md) covers named tests, selected suites, the full Local regression, and release acceptance.
+
 ## What works without WordPress
 
 The following activities are checkout-local after dependencies are installed:

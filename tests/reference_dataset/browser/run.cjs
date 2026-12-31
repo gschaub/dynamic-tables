@@ -4,13 +4,32 @@ const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { chromium } = require('playwright');
 const { checkStock, checkFormats, checkPercent, checkLastColumn, checkResponsive, checkSyncedView,
-	safeURL } = require('./front.cjs');
+	positiveID, safeURL } = require('./front.cjs');
 const { api, ok, login, scratchPosts, checkEditing, checkBounds,
 	checkSyncedEditing, checkUnsyncedEditing, checkOwnershipLifecycle, checkFormattingSave,
 	checkCorruption, checkStructuralSave } = require('./editor.cjs');
 const { Integrity, IntegrityMismatch, loadExpectations } = require('./integrity.cjs');
 
 const appRoot = path.resolve(__dirname, '../../..');
+const publicChecks = {
+	'anonymous API denies collection': async ({ publicContext, base }) => {
+		const url = new URL('index.php', base);
+		url.searchParams.set('rest_route', '/dynamic-table-blocks/v1/tables');
+		const response = await publicContext.request.get(url.href, { maxRedirects: 0 });
+		try {
+			assert.equal(response.status(), 401);
+			assert.equal((await response.json()).code, 'rest_forbidden_context');
+		} finally {
+			await response.dispose();
+		}
+	},
+	'stock sort, hide, reorder and reset': ({ publicPage, receipt, catalog }) => checkStock(publicPage, receipt, catalog),
+	'last stock column stays visible': ({ publicPage, receipt, catalog }) => checkLastColumn(publicPage, receipt, catalog),
+	'formatted cells, lists and independent table view': ({ publicPage, receipt, catalog }) => checkFormats(publicPage, receipt, catalog),
+	'fractional percent renders with configured precision': ({ publicPage, receipt, catalog }) => checkPercent(publicPage, receipt, catalog),
+	'synced public views use the same table': ({ publicPage, receipt }) => checkSyncedView(publicPage, receipt),
+	'stock remains usable at phone width': ({ publicPage, receipt }) => checkResponsive(publicPage, receipt),
+};
 
 function protectedPath(value, allowStdin = false, forOutput = false) {
 	if (value === '-' && allowStdin) return 0;
@@ -44,7 +63,11 @@ async function run() {
 		'fixture-credentials': { type: 'string' }, 'author-credentials': { type: 'string' },
 		'report': { type: 'string' }, confirm: { type: 'string' }, 'allow-http': { type: 'boolean' },
 		channel: { type: 'string' }, python: { type: 'string' },
+		check: { type: 'string', multiple: true }, headed: { type: 'boolean' },
 	} });
+	const selected = args.check || Object.keys(publicChecks);
+	assert(!args.check || (args.mode === 'frontend' && selected.length === new Set(selected).size &&
+		selected.every(name => Object.hasOwn(publicChecks, name))), 'Select distinct public checks in frontend mode');
 	const receipt = readJSON(protectedPath(args.receipt));
 	const base = receipt.identity.url;
 	const origin = new URL(base);
@@ -58,7 +81,8 @@ async function run() {
 	const catalog = readJSON(path.join(__dirname, '../catalog-v1.json'));
 	assert.equal(receipt.identity.dataset, catalog.dataset + '-v' + catalog.version);
 	const report = { dataset: receipt.identity.dataset, profile: receipt.identity.profile,
-		site: args.site, mode: args.mode, checks: [], scratch: [] };
+		site: args.site, mode: args.mode, scope: args.check ? selected : args.mode,
+		checks: [], scratch: [] };
 	let fixture;
 	let author;
 	if (args.mode === 'regression') {
@@ -75,7 +99,9 @@ async function run() {
 		assert(fixture.profile === 'regression' && fixture.username !== author.username,
 			'Use distinct fixture operator and author credentials');
 	}
-	const browser = await chromium.launch({ ...(args.channel ? { channel: args.channel } : {}) });
+	const browser = await chromium.launch({ ...(args.channel ? { channel: args.channel } : {}),
+		headless: !args.headed });
+	report.runtime = { browser: browser.version(), playwright: require('playwright/package.json').version };
 	async function checkIntegrity(name, callback) {
 		try {
 			const result = await callback();
@@ -139,23 +165,9 @@ async function run() {
 		}
 		const publicContext = await siteContext(browser, base, { viewport: { width: 1440, height: 900 } });
 		const publicPage = await publicContext.newPage();
-		await check('anonymous API denies collection', async () => {
-			const url = new URL('index.php', base);
-			url.searchParams.set('rest_route', '/dynamic-table-blocks/v1/tables');
-			const response = await publicContext.request.get(url.href, { maxRedirects: 0 });
-			try {
-				assert.equal(response.status(), 401);
-				assert.equal((await response.json()).code, 'rest_forbidden_context');
-			} finally {
-				await response.dispose();
-			}
-		});
-		await check('stock sort, hide, reorder and reset', () => checkStock(publicPage, receipt, catalog));
-		await check('last stock column stays visible', () => checkLastColumn(publicPage, receipt, catalog));
-		await check('formatted cells, lists and independent table view', () => checkFormats(publicPage, receipt, catalog));
-		await check('fractional percent renders with configured precision', () => checkPercent(publicPage, receipt, catalog));
-		await check('synced public views use the same table', () => checkSyncedView(publicPage, receipt));
-		await check('stock remains usable at phone width', () => checkResponsive(publicPage, receipt));
+		for (const name of selected) {
+			await check(name, () => publicChecks[name]({ publicContext, publicPage, base, receipt, catalog }));
+		}
 		if (args.mode === 'regression') {
 			const authorContext = await siteContext(browser, base);
 			const verifiedAuthor = await check('author cannot edit fixture-owned page', async () => {

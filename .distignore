@@ -15,6 +15,7 @@ assets-wordpress-repository
 Development Docs
 docs
 src
+tests
 node_modules
 
 README.md
