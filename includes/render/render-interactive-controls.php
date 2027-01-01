@@ -461,3 +461,188 @@ function render_interactive_column_menu() {
 	</template>
 	<?php
 }
+
+/**
+ * Render the column filter menu.
+ *
+ * @since 2.0.3
+ *
+ * @param string $filter_popover_id The ID used by the toolbar button.
+ * @return void
+ */
+function render_interactive_filter_menu( $filter_popover_id ) {
+	?>
+	<div
+		id="<?php echo esc_attr( $filter_popover_id ); ?>"
+		class="grid-control__popover grid-control__popover--menu"
+		popover
+	>
+		<div class="grid-control__column-preferences-header">
+			<strong class="grid-control__column-preferences-title">
+				<?php esc_html_e( 'Filter by column', 'dynamic-table-blocks' ); ?>
+			</strong>
+			<button
+				type="button"
+				class="grid-control__popover-close"
+				aria-label="<?php esc_attr_e( 'Close filters', 'dynamic-table-blocks' ); ?>"
+				popovertarget="<?php echo esc_attr( $filter_popover_id ); ?>"
+				popovertargetaction="hide"
+			>
+				<span aria-hidden="true">&times;</span>
+			</button>
+		</div>
+		<div class="grid-control__filter-summary" data-wp-bind--hidden="!state.hasFilterRules" hidden>
+			<ul
+				class="grid-control__filter-rules"
+				aria-label="<?php esc_attr_e( 'Active filters', 'dynamic-table-blocks' ); ?>"
+			>
+				<template
+					data-wp-each--filter="context.filterView.rules"
+					data-wp-each-key="context.filter.columnRef"
+				>
+					<li data-wp-text="context.filter.summary"></li>
+				</template>
+			</ul>
+			<button
+				type="button"
+				class="grid-control__action-button grid-control__filter-button"
+				data-wp-on--click="actions.removeAllColumnFilters"
+			>
+				<?php esc_html_e( 'Remove all', 'dynamic-table-blocks' ); ?>
+			</button>
+		</div>
+		<ul
+			class="grid-control__column-menu"
+			aria-label="<?php esc_attr_e( 'Columns for filtering', 'dynamic-table-blocks' ); ?>"
+		>
+			<template
+				data-wp-each--column="state.orderedColumns"
+				data-wp-each-key="context.column.column_ref"
+			>
+				<li class="grid-control__column-menu-item grid-control__filter-column">
+					<span
+						class="grid-control__column-menu-label"
+						data-wp-text="context.column.view.label"
+					></span>
+					<span class="grid-control__column-menu-controls">
+						<button
+							type="button"
+							class="grid-control__action-button"
+							aria-label="<?php esc_attr_e( 'Add filter', 'dynamic-table-blocks' ); ?>"
+							data-wp-bind--disabled="!state.canFilterColumn"
+							data-wp-bind--hidden="state.hasColumnFilter"
+							data-wp-on--click="actions.openColumnFilter"
+							disabled
+						>
+							<?php echo wp_get_icon( 'core-admin/plus', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress core icon markup. ?>
+						</button>
+						<button
+							type="button"
+							class="grid-control__action-button grid-control__filter-edit"
+							aria-label="<?php esc_attr_e( 'Edit filter', 'dynamic-table-blocks' ); ?>"
+							data-wp-bind--title="state.columnFilterSummary"
+							data-wp-bind--hidden="!state.hasColumnFilter"
+							data-wp-on--click="actions.openColumnFilter"
+							hidden
+						>
+							<?php echo wp_get_icon( 'core-admin/funnel', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress core icon markup. ?>
+						</button>
+						<button
+							type="button"
+							class="grid-control__action-button"
+							aria-label="<?php esc_attr_e( 'Remove filter', 'dynamic-table-blocks' ); ?>"
+							data-wp-bind--hidden="!state.hasColumnFilter"
+							data-wp-on--click="actions.removeColumnFilter"
+							hidden
+						>
+							<?php echo wp_get_icon( 'core-admin/trash', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress core icon markup. ?>
+						</button>
+					</span>
+				</li>
+			</template>
+		</ul>
+	</div>
+	<?php
+}
+
+/**
+ * Render the shared column filter dialog.
+ *
+ * @since 2.0.3
+ *
+ * @param string $filter_dialog_title_id The ID used to label the dialog.
+ * @return void
+ */
+function render_interactive_filter_dialog( $filter_dialog_title_id ) {
+	?>
+	<dialog
+		class="grid-control__filter-dialog"
+		data-wp-on--close="actions.focusFilterToolbar"
+		aria-labelledby="<?php echo esc_attr( $filter_dialog_title_id ); ?>"
+	>
+		<div class="grid-control__column-preferences-header">
+			<h2
+				id="<?php echo esc_attr( $filter_dialog_title_id ); ?>"
+				class="grid-control__column-preferences-title"
+				data-wp-text="state.filterDialogTitle"
+			></h2>
+			<button
+				type="button"
+				class="grid-control__popover-close"
+				aria-label="<?php esc_attr_e( 'Close filter form', 'dynamic-table-blocks' ); ?>"
+				data-wp-on--click="actions.closeColumnFilter"
+			>
+				<span aria-hidden="true">&times;</span>
+			</button>
+		</div>
+		<form
+			class="grid-control__filter-form"
+			method="dialog"
+			data-wp-on--submit="actions.saveColumnFilter"
+		>
+			<label class="grid-control__filter-field">
+				<span><?php esc_html_e( 'Filter condition', 'dynamic-table-blocks' ); ?></span>
+				<select
+					data-wp-bind--value="context.filterView.draft.condition"
+					data-wp-on--change="actions.setColumnFilterCondition"
+					required
+					autofocus
+				>
+					<option value=""><?php esc_html_e( 'Select a condition', 'dynamic-table-blocks' ); ?></option>
+					<template data-wp-each--condition="state.textFilterConditions" data-wp-each-key="context.condition.id">
+						<option data-wp-bind--value="context.condition.id" data-wp-text="context.condition.label"></option>
+					</template>
+				</select>
+			</label>
+			<label class="grid-control__filter-field" data-wp-bind--hidden="!state.needsFilterValue" hidden>
+				<span><?php esc_html_e( 'Value', 'dynamic-table-blocks' ); ?></span>
+				<input
+					type="text"
+					data-wp-bind--value="context.filterView.draft.value"
+					data-wp-bind--required="state.needsFilterValue"
+					data-wp-on--input="actions.setColumnFilterValue"
+				/>
+			</label>
+			<div class="grid-control__filter-form-actions">
+				<button
+					type="submit"
+					class="grid-control__action-button grid-control__filter-button"
+					data-wp-bind--disabled="!state.canSaveColumnFilter"
+					disabled
+				>
+					<?php esc_html_e( 'Filter', 'dynamic-table-blocks' ); ?>
+				</button>
+				<button
+					type="button"
+					class="grid-control__action-button grid-control__filter-button"
+					data-wp-bind--disabled="!state.hasDraftColumnFilter"
+					data-wp-on--click="actions.removeColumnFilter"
+					disabled
+				>
+					<?php esc_html_e( 'Remove Filter', 'dynamic-table-blocks' ); ?>
+				</button>
+			</div>
+		</form>
+	</dialog>
+	<?php
+}

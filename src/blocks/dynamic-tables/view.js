@@ -1,6 +1,6 @@
 import * as interactivity from '@wordpress/interactivity';
 
-const { store, getContext } = interactivity;
+const { store, getContext, withSyncEvent } = interactivity;
 
 const getColumnRef = column => String(column?.column_ref ?? column?.column_id ?? '');
 
@@ -189,6 +189,52 @@ const { state } = store('dtbk-tables', {
 		get isCurrentColumnSortedDescending() {
 			return state.currentColumnSortDirection === 'descending';
 		},
+		get canFilterColumn() {
+			const { column } = getContext();
+			const dataType = column?.attributes?.columnDataType;
+			const type = dataType?.type || dataType?.columnDataType?.type || 'general';
+
+			return Boolean(column) && ['general', 'link'].includes(type);
+		},
+		get columnFilter() {
+			const { filterView } = getContext();
+			const columnRef = getContextColumnRef(state.currentTable?.columns ?? []);
+
+			return filterView?.rules.find(rule => rule.columnRef === columnRef);
+		},
+		get hasColumnFilter() {
+			return Boolean(state.columnFilter);
+		},
+		get columnFilterSummary() {
+			return state.columnFilter?.summary ?? '';
+		},
+		get hasFilterRules() {
+			return Boolean(getContext().filterView?.rules.length);
+		},
+		get filterDialogTitle() {
+			const { filterView } = getContext();
+
+			return state.filterTitle.replace('%s', () => filterView.draft.columnLabel);
+		},
+		get needsFilterValue() {
+			const { condition } = getContext().filterView.draft;
+
+			return condition !== '' && condition !== 'is-empty';
+		},
+		get canSaveColumnFilter() {
+			const { columnRef, condition, value } = getContext().filterView.draft;
+
+			return (
+				Boolean(columnRef) &&
+				state.textFilterConditions.some(option => option.id === condition) &&
+				(!state.needsFilterValue || value.trim() !== '')
+			);
+		},
+		get hasDraftColumnFilter() {
+			const { rules, draft } = getContext().filterView;
+
+			return rules.some(rule => rule.columnRef === draft.columnRef);
+		},
 		get headerCellHtml() {
 			const { cell } = getContext();
 
@@ -325,6 +371,73 @@ const { state } = store('dtbk-tables', {
 		},
 	},
 	actions: {
+		openColumnFilter: withSyncEvent(event => {
+			if (!state.canFilterColumn) {
+				return;
+			}
+
+			const { column, filterView } = getContext();
+			const existing = state.columnFilter;
+
+			filterView.draft = {
+				columnRef: getColumnRef(column),
+				columnLabel: column.view.label,
+				condition: existing?.condition ?? '',
+				value: existing?.value ?? '',
+			};
+
+			event.currentTarget
+				.closest('[data-wp-interactive]')
+				.querySelector('.grid-control__filter-dialog')
+				.showModal();
+		}),
+		closeColumnFilter: withSyncEvent(event => {
+			event.currentTarget.closest('dialog').close();
+		}),
+		focusFilterToolbar: withSyncEvent(event => {
+			event.currentTarget
+				.closest('[data-wp-interactive]')
+				.querySelector('.grid-control__filter-trigger')
+				.focus();
+		}),
+		setColumnFilterCondition(event) {
+			getContext().filterView.draft.condition = event.target.value;
+		},
+		setColumnFilterValue(event) {
+			getContext().filterView.draft.value = event.target.value;
+		},
+		saveColumnFilter: withSyncEvent(event => {
+			if (!state.canSaveColumnFilter) {
+				event.preventDefault();
+				return;
+			}
+
+			const { filterView } = getContext();
+			const { columnRef, columnLabel, condition } = filterView.draft;
+			const value = state.needsFilterValue ? filterView.draft.value : '';
+			const option = state.textFilterConditions.find(item => item.id === condition);
+			const summary = option.summary.replace(/%([12])\$s/g, (match, position) =>
+				position === '1' ? columnLabel : value
+			);
+			const rule = { columnRef, condition, value, summary };
+
+			const index = filterView.rules.findIndex(item => item.columnRef === columnRef);
+			if (index === -1) {
+				filterView.rules.push(rule);
+			} else {
+				filterView.rules.splice(index, 1, rule);
+			}
+		}),
+		removeColumnFilter: withSyncEvent(event => {
+			const { column, filterView } = getContext();
+			const columnRef = column ? getColumnRef(column) : filterView.draft.columnRef;
+
+			filterView.rules = filterView.rules.filter(rule => rule.columnRef !== columnRef);
+			event.currentTarget.closest('dialog')?.close();
+		}),
+		removeAllColumnFilters() {
+			getContext().filterView.rules = [];
+		},
 		moveColumnToTop() {
 			moveCurrentColumn(state.orderedColumns, 0);
 		},

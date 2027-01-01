@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 1.4.7
  * @since 2.0.2  Updates to support WordPress interactivity.
+ * @since 2.0.3  Add support for interactive filtering.
  *
  * @param array $render_context output content and props required to format it.
  * @return void
@@ -30,11 +31,10 @@ function render_table_body(array $render_context) {
 	?>
 		<div class="grid-control__actions" role="group" aria-label="<?php esc_attr_e( 'Table controls', 'dynamic-table-blocks' ); ?>">
 			<?php
-			// Temporarily disable filtering until the feature is implemented.
-			if ( $allow_filtering && false ) { ?>
+			if ( $allow_filtering ) { ?>
 				<button
 					type="button"
-					class="grid-control__action-button"
+					class="grid-control__action-button grid-control__filter-trigger"
 					aria-label="<?php esc_attr_e( 'Filter results', 'dynamic-table-blocks' ); ?>"
 					title="<?php esc_attr_e( 'Filter results', 'dynamic-table-blocks' ); ?>"
 					popovertarget="<?php echo esc_attr( $filter_popover_id ); ?>"
@@ -55,13 +55,12 @@ function render_table_body(array $render_context) {
 			<?php } ?>
 		</div>
 
-		<div
-			id="<?php echo esc_attr( $filter_popover_id ); ?>"
-			class="grid-control__popover"
-			popover
-		>
-			Hello world
-		</div>
+		<?php
+		if ( $allow_filtering ) {
+			render_interactive_filter_menu( $filter_popover_id );
+			render_interactive_filter_dialog( $filter_popover_id . '-title' );
+		}
+		?>
 
 		<div
 			id="<?php echo esc_attr( $view_preferences_popover_id ); ?>"
@@ -189,6 +188,18 @@ function render_table_body(array $render_context) {
 									>
 										&#9660;
 									</span>
+									<?php if ( $allow_filtering ) { ?>
+										<span
+											class="grid-control__header-sort-indicator"
+											role="img"
+											data-wp-bind--aria-label="state.columnFilterSummary"
+											data-wp-bind--title="state.columnFilterSummary"
+											data-wp-bind--hidden="!state.hasColumnFilter"
+											hidden
+										>
+											<?php echo wp_get_icon( 'core-admin/funnel', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress core icon markup. ?>
+										</span>
+									<?php } ?>
 								</div>
 							</template>
 						</div>

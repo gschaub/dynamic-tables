@@ -11705,6 +11705,7 @@ function Edit(props) {
   const storedTitleTagElement = getTablePropAttribute(table.attributes, 'titleTagElement');
   const titleTagElement = dynamicHtmlElementStyles.some(option => option.key === storedTitleTagElement) ? storedTitleTagElement : 'p';
   const allowSortAndColumnMovement = getTablePropAttribute(table.attributes?.frontEndOptions, 'allowSortAndColumnMovement') ?? true;
+  const allowFiltering = getTablePropAttribute(table.attributes?.frontEndOptions, 'allowFiltering') ?? true;
   const renderMode = getTablePropAttribute(table.attributes?.frontEndOptions, 'renderMode') || 'table';
   const renderListItemStyleType = getTablePropAttribute(table.attributes?.frontEndOptions, 'listItemStyleType') || '';
   const listItemStyleOptions = renderMode === 'ol' ? ORDERED_LIST_ITEM_STYLE_OPTIONS : UNORDERED_LIST_ITEM_STYLE_OPTIONS;
@@ -13431,7 +13432,7 @@ function Edit(props) {
   }
 
   /**
-   * Update the front-end display format.
+   * Update ability to support front-end sorting and column movement.
    *
    * @since 2.0.2
    *
@@ -13444,6 +13445,25 @@ function Edit(props) {
       frontEndOptions: {
         ...(table.attributes.frontEndOptions || {}),
         allowSortAndColumnMovement: isChecked
+      }
+    };
+    setTableAttributes(table.table_id, 'table', '', 'ATTRIBUTES', updatedTableAttributes);
+  }
+
+  /**
+   * Update ability to support front-end filtering by column.
+   *
+   * @since 2.0.3
+   *
+   * @param {Object}  table     Dynamic Table.
+   * @param {boolean} isChecked Allow Interactivity?
+   */
+  function onAllowColumnFilters(table, isChecked) {
+    const updatedTableAttributes = {
+      ...table.attributes,
+      frontEndOptions: {
+        ...(table.attributes.frontEndOptions || {}),
+        allowFiltering: isChecked
       }
     };
     setTableAttributes(table.table_id, 'table', '', 'ATTRIBUTES', updatedTableAttributes);
@@ -14015,12 +14035,20 @@ function Edit(props) {
           }), renderMode === 'table' && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)("div", {
             children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("h4", {
               children: "Interactive Features:"
-            }), (0,_utils__WEBPACK_IMPORTED_MODULE_22__.isWordPressVersionAtLeast)('7.2') && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
-              children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
-                label: "Allow Sorting Rows and Moving/Hiding of Columns",
-                checked: allowSortAndColumnMovement,
-                onChange: e => onAllowSortAndColumnMovement(table, e)
-              })
+            }), (0,_utils__WEBPACK_IMPORTED_MODULE_22__.isWordPressVersionAtLeast)('7.2') && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.Fragment, {
+              children: [/*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
+                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
+                  label: "Allow Sorting Rows and Moving/Hiding of Columns",
+                  checked: allowSortAndColumnMovement,
+                  onChange: e => onAllowSortAndColumnMovement(table, e)
+                })
+              }), /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
+                children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.CheckboxControl, {
+                  label: "Allow Filtering By Column",
+                  checked: allowFiltering,
+                  onChange: e => onAllowColumnFilters(table, e)
+                })
+              })]
             }), !(0,_utils__WEBPACK_IMPORTED_MODULE_22__.isWordPressVersionAtLeast)('7.2') && /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)(_wordpress_components__WEBPACK_IMPORTED_MODULE_7__.PanelRow, {
               children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("p", {
                 children: /*#__PURE__*/(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_27__.jsx)("em", {

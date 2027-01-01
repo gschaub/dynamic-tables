@@ -1911,6 +1911,8 @@ export default function Edit(props) {
 		: 'p';
 	const allowSortAndColumnMovement =
 		getTablePropAttribute(table.attributes?.frontEndOptions, 'allowSortAndColumnMovement') ?? true;
+	const allowFiltering =
+		getTablePropAttribute(table.attributes?.frontEndOptions, 'allowFiltering') ?? true;
 	const renderMode =
 		getTablePropAttribute(table.attributes?.frontEndOptions, 'renderMode') || 'table';
 	const renderListItemStyleType =
@@ -3863,7 +3865,7 @@ export default function Edit(props) {
 	}
 
 	/**
-	 * Update the front-end display format.
+	 * Update ability to support front-end sorting and column movement.
 	 *
 	 * @since 2.0.2
 	 *
@@ -3876,6 +3878,26 @@ export default function Edit(props) {
 			frontEndOptions: {
 				...(table.attributes.frontEndOptions || {}),
 				allowSortAndColumnMovement: isChecked,
+			},
+		};
+
+		setTableAttributes(table.table_id, 'table', '', 'ATTRIBUTES', updatedTableAttributes);
+	}
+
+	/**
+	 * Update ability to support front-end filtering by column.
+	 *
+	 * @since 2.0.3
+	 *
+	 * @param {Object}  table     Dynamic Table.
+	 * @param {boolean} isChecked Allow Interactivity?
+	 */
+	function onAllowColumnFilters(table, isChecked) {
+		const updatedTableAttributes = {
+			...table.attributes,
+			frontEndOptions: {
+				...(table.attributes.frontEndOptions || {}),
+				allowFiltering: isChecked,
 			},
 		};
 
@@ -4599,13 +4621,23 @@ export default function Edit(props) {
 							<div>
 								<h4>Interactive Features:</h4>
 								{isWordPressVersionAtLeast('7.2') && (
-									<PanelRow>
-										<CheckboxControl
-											label="Allow Sorting Rows and Moving/Hiding of Columns"
-											checked={allowSortAndColumnMovement}
-											onChange={e => onAllowSortAndColumnMovement(table, e)}
-										/>
-									</PanelRow>
+									<>
+										<PanelRow>
+											<CheckboxControl
+												label="Allow Sorting Rows and Moving/Hiding of Columns"
+												checked={allowSortAndColumnMovement}
+												onChange={e => onAllowSortAndColumnMovement(table, e)}
+											/>
+										</PanelRow>
+
+										<PanelRow>
+											<CheckboxControl
+												label="Allow Filtering By Column"
+												checked={allowFiltering}
+												onChange={e => onAllowColumnFilters(table, e)}
+											/>
+										</PanelRow>
+									</>
 								)}
 								{!isWordPressVersionAtLeast('7.2') && (
 									<PanelRow>
