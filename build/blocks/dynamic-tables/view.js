@@ -80,6 +80,11 @@ const getContextColumnRef = columns => {
   const contextColumn = columns.find(currentColumn => String(currentColumn.column_id) === String(cell.column_id));
   return getColumnRef(contextColumn);
 };
+const getFilterDateTimestamp = value => {
+  const date = new Date(`${value}T00:00:00Z`);
+  const timestamp = date.getTime();
+  return Number.isFinite(timestamp) && date.toISOString().slice(0, 10) === value ? timestamp : NaN;
+};
 const textCollator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: 'base'
@@ -223,13 +228,23 @@ const {
     get isCurrentColumnSortedDescending() {
       return state.currentColumnSortDirection === 'descending';
     },
-    get canFilterColumn() {
+    get columnFilterType() {
       const {
         column
       } = getContext();
-      const dataType = column?.attributes?.columnDataType;
-      const type = dataType?.type || dataType?.columnDataType?.type || 'general';
-      return Boolean(column) && ['general', 'link'].includes(type);
+      if (!column) {
+        return '';
+      }
+      const attributes = column.attributes?.columnDataType;
+      const dataType = attributes?.type ? attributes : attributes?.columnDataType;
+      const type = dataType?.type || 'general';
+      if (['general', 'link'].includes(type)) {
+        return 'text';
+      }
+      if (type === 'date-time' && dataType?.settings?.format !== 'time') {
+        return 'date';
+      }
+      return ['number', 'checkbox', 'post'].includes(type) ? type : '';
     },
     get columnFilter() {
       const {
@@ -253,19 +268,141 @@ const {
       } = getContext();
       return state.filterTitle.replace('%s', () => filterView.draft.columnLabel);
     },
-    get needsFilterValue() {
+    get filterConditions() {
+      const {
+        type
+      } = getContext().filterView.draft;
+      switch (type) {
+        case 'text':
+          return state.textFilterConditions;
+        case 'number':
+          return state.numberFilterConditions;
+        case 'date':
+          return state.dateFilterConditions;
+        case 'checkbox':
+          return state.selectFilterConditions.filter(option => option.id !== 'not-equal-to');
+        case 'post':
+          return state.selectFilterConditions;
+        default:
+          return [];
+      }
+    },
+    get isFilterConditionSelected() {
+      const {
+        condition,
+        filterView
+      } = getContext();
+      return condition?.id === filterView.draft.condition;
+    },
+    get selectedFilterCondition() {
       const {
         condition
       } = getContext().filterView.draft;
-      return condition !== '' && condition !== 'is-empty';
+      return state.filterConditions.find(option => option.id === condition);
+    },
+    get isPostFilter() {
+      return getContext().filterView.draft.type === 'post';
+    },
+    get filterChoices() {
+      const {
+        type,
+        columnRef
+      } = getContext().filterView.draft;
+      if (type === 'checkbox') {
+        return state.checkboxFilterChoices;
+      }
+      if (type === 'post') {
+        const table = state.currentTable;
+        const column = table?.columns.find(item => getColumnRef(item) === columnRef);
+        return table?.postFilterChoices?.[column?.column_id] ?? [];
+      }
+      return [];
+    },
+    get visibleFilterChoices() {
+      const {
+        search
+      } = getContext().filterView.draft;
+      const query = search.trim().toLocaleLowerCase();
+      return query ? state.filterChoices.filter(choice => choice.label.toLocaleLowerCase().includes(query)) : state.filterChoices;
+    },
+    get hasVisibleFilterChoices() {
+      return state.visibleFilterChoices.length > 0;
+    },
+    get isFilterChoiceSelected() {
+      const {
+        choice,
+        filterView
+      } = getContext();
+      return filterView.draft.selections.includes(choice.id);
+    },
+    get selectedFilterChoices() {
+      const {
+        selections
+      } = getContext().filterView.draft;
+      return state.filterChoices.filter(choice => selections.includes(choice.id));
+    },
+    get needsFilterChoices() {
+      const {
+        type
+      } = getContext().filterView.draft;
+      return state.needsFilterValue && ['checkbox', 'post'].includes(type);
+    },
+    get needsFilterInput() {
+      return state.needsFilterValue && !state.needsFilterChoices;
+    },
+    get filterValueLabel() {
+      const labels = state.filterValueLabels;
+      if (!state.needsFilterRangeEnd) {
+        return labels.value;
+      }
+      return state.filterInputType === 'date' ? labels.startDate : labels.minimum;
+    },
+    get filterRangeEndLabel() {
+      const labels = state.filterValueLabels;
+      return state.filterInputType === 'date' ? labels.endDate : labels.maximum;
+    },
+    get filterInputType() {
+      const {
+        type
+      } = getContext().filterView.draft;
+      return ['number', 'date'].includes(type) ? type : 'text';
+    },
+    get filterInputStep() {
+      return state.filterInputType === 'number' ? 'any' : null;
+    },
+    get needsFilterValue() {
+      const condition = state.selectedFilterCondition;
+      return Boolean(condition) && condition.id !== 'is-empty';
+    },
+    get needsFilterRangeEnd() {
+      return state.selectedFilterCondition?.id === 'between';
     },
     get canSaveColumnFilter() {
       const {
         columnRef,
-        condition,
-        value
+        type,
+        value,
+        rangeEnd
       } = getContext().filterView.draft;
-      return Boolean(columnRef) && state.textFilterConditions.some(option => option.id === condition) && (!state.needsFilterValue || value.trim() !== '');
+      if (!columnRef || !state.selectedFilterCondition) {
+        return false;
+      }
+      if (!state.needsFilterValue) {
+        return true;
+      }
+      if (state.needsFilterChoices) {
+        return state.selectedFilterChoices.length > 0;
+      }
+      if (type === 'text') {
+        return value.trim() !== '';
+      }
+      const toComparable = type === 'date' ? getFilterDateTimestamp : Number;
+      const start = toComparable(value);
+      if (value === '' || !Number.isFinite(start)) {
+        return false;
+      }
+      const end = toComparable(rangeEnd);
+      return !state.needsFilterRangeEnd || rangeEnd !== '' && Number.isFinite(end) && start <= end;
     },
     get hasDraftColumnFilter() {
       const {
@@ -384,7 +521,8 @@ const {
   },
   actions: {
     openColumnFilter: withSyncEvent(event => {
-      if (!state.canFilterColumn) {
+      const type = state.columnFilterType;
+      if (!type) {
         return;
       }
       const {
@@ -395,8 +533,12 @@ const {
       filterView.draft = {
         columnRef: getColumnRef(column),
         columnLabel: column.view.label,
+        type,
         condition: existing?.condition ?? '',
-        value: existing?.value ?? ''
+        value: existing?.value ?? '',
+        rangeEnd: existing?.rangeEnd ?? '',
+        selections: [...(existing?.selections ?? [])],
+        search: ''
       };
       event.currentTarget.closest('[data-wp-interactive]').querySelector('.grid-control__filter-dialog').showModal();
     }),
@@ -412,6 +554,25 @@ const {
     setColumnFilterValue(event) {
       getContext().filterView.draft.value = event.target.value;
     },
+    setColumnFilterRangeEnd(event) {
+      getContext().filterView.draft.rangeEnd = event.target.value;
+    },
+    setColumnFilterSearch(event) {
+      getContext().filterView.draft.search = event.target.value;
+    },
+    toggleColumnFilterChoice(event) {
+      const {
+        choice,
+        filterView
+      } = getContext();
+      const selections = new Set(filterView.draft.selections);
+      if (event.target.checked) {
+        selections.add(choice.id);
+      } else {
+        selections.delete(choice.id);
+      }
+      filterView.draft.selections = [...selections];
+    },
     saveColumnFilter: withSyncEvent(event => {
       if (!state.canSaveColumnFilter) {
         event.preventDefault();
@@ -423,15 +584,37 @@ const {
       const {
         columnRef,
         columnLabel,
-        condition
+        condition,
+        type
       } = filterView.draft;
-      const value = state.needsFilterValue ? filterView.draft.value : '';
-      const option = state.textFilterConditions.find(item => item.id === condition);
-      const summary = option.summary.replace(/%([12])\$s/g, (match, position) => position === '1' ? columnLabel : value);
+      const value = state.needsFilterInput ? filterView.draft.value : '';
+      const rangeEnd = state.needsFilterRangeEnd ? filterView.draft.rangeEnd : '';
+      const selectedChoices = state.needsFilterChoices ? state.selectedFilterChoices : [];
+      const selections = selectedChoices.map(choice => choice.id);
+      let summaryValues = [columnLabel, value, rangeEnd];
+      if (selectedChoices.length) {
+        const formatter = new Intl.ListFormat(document.documentElement.lang || undefined, {
+          type: 'disjunction'
+        });
+        summaryValues[1] = formatter.format(selectedChoices.map(choice => choice.label));
+      }
+      if (type === 'date' && value) {
+        const formatter = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+          calendar: 'gregory',
+          timeZone: 'UTC',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        });
+        summaryValues = [columnLabel, formatter.format(getFilterDateTimestamp(value)), rangeEnd ? formatter.format(getFilterDateTimestamp(rangeEnd)) : ''];
+      }
+      const summary = state.selectedFilterCondition.summary.replace(/%([1-3])\$s/g, (match, position) => summaryValues[Number(position) - 1]);
       const rule = {
         columnRef,
         condition,
         value,
+        rangeEnd,
+        selections,
         summary
       };
       const index = filterView.rules.findIndex(item => item.columnRef === columnRef);

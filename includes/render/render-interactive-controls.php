@@ -272,6 +272,218 @@ function get_interactive_current_column_position() {
 }
 
 /**
+ * Build Site Content filter choices from resolved posts in the table body.
+ *
+ * @since 2.0.3
+ *
+ * @param array $cells     Rendered table cells with resolved external post data.
+ * @param array $body_rows Table body rows.
+ * @return array Post choices keyed by column ID.
+ */
+function get_interactive_post_filter_choices( $cells, $body_rows ) {
+	$body_row_ids = array_fill_keys( array_column( $body_rows, 'row_id' ), true );
+	$choices      = array();
+
+	foreach ( $cells as $cell ) {
+		if ( ! isset( $body_row_ids[ $cell['row_id'] ] ) || 'post' !== ( $cell['data_type']['type'] ?? '' ) ) {
+			continue;
+		}
+
+		$value     = $cell['attributes']['value'] ?? array();
+		$canonical = $value['canonical'] ?? array();
+		$post      = $value['externalData']['post'] ?? array();
+		$post_id   = (int) ( $canonical['postId'] ?? 0 );
+		$post_type = $canonical['postType'] ?? '';
+		$column_id = $cell['column_id'];
+
+		if (
+			$post_id <= 0 ||
+			'' === $post_type ||
+			$post_id !== (int) ( $post['id'] ?? 0 ) ||
+			$post_type !== ( $post['type'] ?? '' ) ||
+			'publish' !== ( $post['status'] ?? '' ) ||
+			isset( $choices[ $column_id ][ $post_id ] )
+		) {
+			continue;
+		}
+
+		$title = html_to_index_text( (string) ( $post['title']['rendered'] ?? '' ) );
+		if ( '' === $title ) {
+			/* translators: %d: Post ID. */
+			$title = sprintf( __( 'Untitled (ID %d)', 'dynamic-table-blocks' ), $post_id );
+		}
+
+		$choices[ $column_id ][ $post_id ] = array(
+			'id'    => $post_type . ':' . $post_id,
+			'label' => $title,
+		);
+	}
+
+	foreach ( $choices as $column_id => $column_choices ) {
+		$title_counts = array_count_values( array_column( $column_choices, 'label' ) );
+
+		foreach ( $column_choices as $post_id => $choice ) {
+			if ( $title_counts[ $choice['label'] ] > 1 ) {
+				/* translators: %1$s: Post title. %2$d: Post ID. */
+				$choices[ $column_id ][ $post_id ]['label'] = sprintf( __( '%1$s (ID %2$d)', 'dynamic-table-blocks' ), $choice['label'], $post_id );
+			}
+		}
+
+		$choices[ $column_id ] = array_values( $choices[ $column_id ] );
+	}
+
+	return $choices;
+}
+
+/**
+ * Return the labels and conditions for the front-end column filter controls.
+ *
+ * @since 2.0.3
+ *
+ * @return array Filter labels and condition definitions for the Interactivity API.
+ */
+function get_interactive_filter_state() {
+	return array(
+		/* translators: %s: Column name. */
+		'filterTitle'            => __( 'Filter for %s', 'dynamic-table-blocks' ),
+		'filterValueLabels'      => array(
+			'value'     => __( 'Value', 'dynamic-table-blocks' ),
+			'minimum'   => __( 'Minimum', 'dynamic-table-blocks' ),
+			'maximum'   => __( 'Maximum', 'dynamic-table-blocks' ),
+			'startDate' => __( 'Start date', 'dynamic-table-blocks' ),
+			'endDate'   => __( 'End date', 'dynamic-table-blocks' ),
+		),
+		'checkboxFilterChoices'  => array(
+			array(
+				'id'    => 'true',
+				'label' => __( 'True', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'    => 'false',
+				'label' => __( 'False', 'dynamic-table-blocks' ),
+			),
+		),
+		'selectFilterConditions' => array(
+			array(
+				'id'      => 'is',
+				'label'   => __( 'is', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Selected values. */
+				'summary' => __( '%1$s is %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'not-equal-to',
+				'label'   => __( 'not equal to', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Selected values. */
+				'summary' => __( '%1$s is not equal to %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'is-empty',
+				'label'   => __( 'is empty', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. */
+				'summary' => __( '%1$s is empty', 'dynamic-table-blocks' ),
+			),
+		),
+		'textFilterConditions'   => array(
+			array(
+				'id'      => 'contains',
+				'label'   => __( 'contains', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Filter value. */
+				'summary' => __( '%1$s contains %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'begins-with',
+				'label'   => __( 'begins with', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Filter value. */
+				'summary' => __( '%1$s begins with %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'not-equal-to',
+				'label'   => __( 'not equal to', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Filter value. */
+				'summary' => __( '%1$s is not equal to %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'is-empty',
+				'label'   => __( 'is empty', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. */
+				'summary' => __( '%1$s is empty', 'dynamic-table-blocks' ),
+			),
+		),
+		'numberFilterConditions' => array(
+			array(
+				'id'      => 'equals',
+				'label'   => '=',
+				/* translators: %1$s: Column name. %2$s: Filter value. */
+				'summary' => __( '%1$s = %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'not-equal-to',
+				'label'   => '<>',
+				/* translators: %1$s: Column name. %2$s: Filter value. */
+				'summary' => __( '%1$s <> %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'greater-than-or-equal',
+				'label'   => '>=',
+				/* translators: %1$s: Column name. %2$s: Filter value. */
+				'summary' => __( '%1$s >= %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'less-than-or-equal',
+				'label'   => '<=',
+				/* translators: %1$s: Column name. %2$s: Filter value. */
+				'summary' => __( '%1$s <= %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'between',
+				'label'   => __( 'between', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Minimum value. %3$s: Maximum value. */
+				'summary' => __( '%1$s is between %2$s and %3$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'is-empty',
+				'label'   => __( 'is empty', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. */
+				'summary' => __( '%1$s is empty', 'dynamic-table-blocks' ),
+			),
+		),
+
+		'dateFilterConditions'   => array(
+			array(
+				'id'      => 'is-on',
+				'label'   => __( 'is on', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Filter date. */
+				'summary' => __( '%1$s is on %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'is-on-or-after',
+				'label'   => __( 'is on or after', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Filter date. */
+				'summary' => __( '%1$s is on or after %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'is-on-or-before',
+				'label'   => __( 'is on or before', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Filter date. */
+				'summary' => __( '%1$s is on or before %2$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'between',
+				'label'   => __( 'between', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. %2$s: Start date. %3$s: End date. */
+				'summary' => __( '%1$s is between %2$s and %3$s', 'dynamic-table-blocks' ),
+			),
+			array(
+				'id'      => 'is-empty',
+				'label'   => __( 'is empty', 'dynamic-table-blocks' ),
+				/* translators: %1$s: Column name. */
+				'summary' => __( '%1$s is empty', 'dynamic-table-blocks' ),
+			),
+		),
+	);
+}
+
+/**
  * Render the selectable column menu options.
  *
  * @since 2.0.2
@@ -529,7 +741,7 @@ function render_interactive_filter_menu( $filter_popover_id ) {
 							type="button"
 							class="grid-control__action-button"
 							aria-label="<?php esc_attr_e( 'Add filter', 'dynamic-table-blocks' ); ?>"
-							data-wp-bind--disabled="!state.canFilterColumn"
+							data-wp-bind--disabled="!state.columnFilterType"
 							data-wp-bind--hidden="state.hasColumnFilter"
 							data-wp-on--click="actions.openColumnFilter"
 							disabled
@@ -603,26 +815,77 @@ function render_interactive_filter_dialog( $filter_dialog_title_id ) {
 			<label class="grid-control__filter-field">
 				<span><?php esc_html_e( 'Filter condition', 'dynamic-table-blocks' ); ?></span>
 				<select
-					data-wp-bind--value="context.filterView.draft.condition"
 					data-wp-on--change="actions.setColumnFilterCondition"
 					required
 					autofocus
 				>
-					<option value=""><?php esc_html_e( 'Select a condition', 'dynamic-table-blocks' ); ?></option>
-					<template data-wp-each--condition="state.textFilterConditions" data-wp-each-key="context.condition.id">
-						<option data-wp-bind--value="context.condition.id" data-wp-text="context.condition.label"></option>
+					<option value="" data-wp-bind--selected="!context.filterView.draft.condition">
+						<?php esc_html_e( 'Select a condition', 'dynamic-table-blocks' ); ?>
+					</option>
+					<template data-wp-each--condition="state.filterConditions" data-wp-each-key="context.condition.id">
+						<option
+							data-wp-bind--value="context.condition.id"
+							data-wp-bind--selected="state.isFilterConditionSelected"
+							data-wp-text="context.condition.label"
+						></option>
 					</template>
 				</select>
 			</label>
-			<label class="grid-control__filter-field" data-wp-bind--hidden="!state.needsFilterValue" hidden>
-				<span><?php esc_html_e( 'Value', 'dynamic-table-blocks' ); ?></span>
+			<label class="grid-control__filter-field" data-wp-bind--hidden="!state.needsFilterInput" hidden>
+				<span data-wp-text="state.filterValueLabel"></span>
 				<input
 					type="text"
+					data-wp-bind--type="state.filterInputType"
+					data-wp-bind--step="state.filterInputStep"
 					data-wp-bind--value="context.filterView.draft.value"
-					data-wp-bind--required="state.needsFilterValue"
+					data-wp-bind--required="state.needsFilterInput"
+					data-wp-bind--disabled="!state.needsFilterInput"
 					data-wp-on--input="actions.setColumnFilterValue"
 				/>
 			</label>
+			<label class="grid-control__filter-field" data-wp-bind--hidden="!state.needsFilterRangeEnd" hidden>
+				<span data-wp-text="state.filterRangeEndLabel"></span>
+				<input
+					type="text"
+					data-wp-bind--type="state.filterInputType"
+					data-wp-bind--step="state.filterInputStep"
+					data-wp-bind--min="context.filterView.draft.value"
+					data-wp-bind--value="context.filterView.draft.rangeEnd"
+					data-wp-bind--required="state.needsFilterRangeEnd"
+					data-wp-bind--disabled="!state.needsFilterRangeEnd"
+					data-wp-on--input="actions.setColumnFilterRangeEnd"
+				/>
+			</label>
+			<fieldset class="grid-control__filter-choice-field" data-wp-bind--hidden="!state.needsFilterChoices" hidden>
+				<legend><?php esc_html_e( 'Values', 'dynamic-table-blocks' ); ?></legend>
+				<label class="grid-control__filter-field" data-wp-bind--hidden="!state.isPostFilter" hidden>
+					<span><?php esc_html_e( 'Search posts', 'dynamic-table-blocks' ); ?></span>
+					<input
+						type="search"
+						data-wp-bind--value="context.filterView.draft.search"
+						data-wp-on--input="actions.setColumnFilterSearch"
+					/>
+				</label>
+				<ul class="grid-control__filter-choice-list" data-wp-bind--hidden="!state.hasVisibleFilterChoices">
+					<template data-wp-each--choice="state.visibleFilterChoices" data-wp-each-key="context.choice.id">
+						<li>
+							<label class="grid-control__column-submenu-checkbox">
+								<input
+									type="checkbox"
+									class="grid-control__column-submenu-checkbox-input"
+									data-wp-bind--value="context.choice.id"
+									data-wp-bind--checked="state.isFilterChoiceSelected"
+									data-wp-on--change="actions.toggleColumnFilterChoice"
+								/>
+								<span data-wp-text="context.choice.label"></span>
+							</label>
+						</li>
+					</template>
+				</ul>
+				<p data-wp-bind--hidden="state.hasVisibleFilterChoices" hidden>
+					<?php esc_html_e( 'No matching posts.', 'dynamic-table-blocks' ); ?>
+				</p>
+			</fieldset>
 			<div class="grid-control__filter-form-actions">
 				<button
 					type="submit"

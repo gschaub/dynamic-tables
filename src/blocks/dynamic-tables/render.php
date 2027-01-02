@@ -252,34 +252,9 @@ if ( is_wp_error( $table ) ) {
 	);
 
 	if ( version_compare( wp_get_wp_version(), '7.2', '>=' ) ) {
-		/* translators: %s: Column name. */
-		$interactivity_state['filterTitle'] = __( 'Filter for %s', 'dynamic-table-blocks' );
-		$interactivity_state['textFilterConditions'] = array(
-			array(
-				'id'      => 'contains',
-				'label'   => __( 'contains', 'dynamic-table-blocks' ),
-				/* translators: %1$s: Column name. %2$s: Filter value. */
-				'summary' => __( '%1$s contains %2$s', 'dynamic-table-blocks' ),
-			),
-			array(
-				'id'      => 'begins-with',
-				'label'   => __( 'begins with', 'dynamic-table-blocks' ),
-				/* translators: %1$s: Column name. %2$s: Filter value. */
-				'summary' => __( '%1$s begins with %2$s', 'dynamic-table-blocks' ),
-			),
-			array(
-				'id'      => 'not-equal-to',
-				'label'   => __( 'not equal to', 'dynamic-table-blocks' ),
-				/* translators: %1$s: Column name. %2$s: Filter value. */
-				'summary' => __( '%1$s is not equal to %2$s', 'dynamic-table-blocks' ),
-			),
-			array(
-				'id'      => 'is-empty',
-				'label'   => __( 'is empty', 'dynamic-table-blocks' ),
-				/* translators: %1$s: Column name. */
-				'summary' => __( '%1$s is empty', 'dynamic-table-blocks' ),
-			),
-		);
+
+		$interactivity_state = array_merge( $interactivity_state, get_interactive_filter_state() );
+		$interactivity_state['tables'][ $table_id ]['postFilterChoices'] = get_interactive_post_filter_choices( $table_cells, $body_rows['rows'] );
 
 		$interactivity_state['orderedColumns'] = static function () {
 			return get_interactive_ordered_columns();
@@ -341,8 +316,12 @@ if ( is_wp_error( $table ) ) {
 			'draft' => array(
 				'columnRef'   => '',
 				'columnLabel' => '',
+				'type'        => '',
 				'condition'   => '',
 				'value'       => '',
+				'rangeEnd'    => '',
+				'selections'  => array(),
+				'search'      => '',
 			),
 		),
 		'columnView' => array(
